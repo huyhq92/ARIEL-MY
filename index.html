@@ -5935,7 +5935,11 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             if (ev) ev.stopPropagation();
             const v = document.getElementById('mv-video-' + i);
             if (!v) return;
-            if (v.paused) v.play().catch(function () {}); else v.pause();
+            if (i !== mvActive) {
+                // Cham vao o chua chon: chon o do de nghe tieng va phat luon
+                mvSetActive(i);
+                if (v.paused) v.play().catch(function () {});
+            } else if (v.paused) v.play().catch(function () {}); else v.pause();
             setTimeout(function () { mvSyncSlotUI(i); }, 60);
         }
         function mvSlotVolume(i, ev) {
