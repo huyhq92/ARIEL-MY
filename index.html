@@ -1864,20 +1864,44 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
 .iptv-del-btn svg { width: 17px; height: 17px; }
 .mv-icon-btn { width: 42px; height: 42px; flex: none; border: none; border-radius: 50%; background: #26272c; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .mv-icon-btn svg { width: 19px; height: 19px; }
-.mv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; max-width: 1250px; margin-left: auto; margin-right: auto; }
-.mv-grid.focus { grid-template-columns: 2fr 1fr; }
-.mv-grid.focus .mv-slot:first-child { grid-row: span 3; aspect-ratio: auto; }
-.mv-slot { position: relative; aspect-ratio: 16/9; border-radius: 14px; overflow: hidden; background: #17181c; border: 1px solid #26262e; }
-.mv-slot.empty { border: 1.5px dashed #3a3a42; background: #141419; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer; width: 100%; }
+.mv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; max-width: 1250px; margin-left: auto; margin-right: auto; align-items: start; }
+.mv-grid.focus { grid-template-columns: 2fr 1fr; grid-template-rows: repeat(3, auto); }
+.mv-grid.focus .mv-wrap { grid-column: 2; }
+.mv-grid.focus .mv-wrap.mv-focused { grid-column: 1; grid-row: 1 / span 3; height: 100%; }
+.mv-grid.focus .mv-wrap.mv-focused .mv-slot { aspect-ratio: auto; height: calc(100% - 37px); }
+.mv-wrap { border-radius: 14px; overflow: hidden; background: #17181c; border: 1px solid #26262e; }
+.mv-slot { position: relative; aspect-ratio: 16/9; overflow: hidden; background: #000; }
+.mv-bar { display: flex; align-items: center; gap: 6px; background: #1b1b20; padding: 8px 12px; min-height: 37px; }
+.mv-bar-name { display: flex; align-items: center; gap: 6px; color: #fff; font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mv-bar-name svg { width: 15px; height: 15px; color: var(--f4k-red); flex: none; }
+.mv-bar-st { margin-left: auto; font-size: 12px; font-weight: 600; color: #9a9aa0; white-space: nowrap; }
+.mv-bar-st.listening { color: #ff5a5a; }
+.mv-playbtn { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 56px; height: 56px; border: none; border-radius: 50%; background: rgba(0,0,0,.45); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; opacity: 0; transition: opacity .15s; z-index: 3; }
+.mv-playbtn svg { width: 26px; height: 26px; }
+.mv-slot:hover .mv-playbtn, .mv-slot.paused .mv-playbtn { opacity: 1; }
+.mv-ctrls { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 4px; padding: 22px 10px 8px; background: linear-gradient(transparent, rgba(0,0,0,.75)); opacity: 0; transition: opacity .15s; z-index: 3; }
+.mv-slot:hover .mv-ctrls { opacity: 1; }
+.mv-live-badge { background: var(--f4k-red); color: #fff; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 5px; letter-spacing: .4px; }
+.mv-ctrls-right { margin-left: auto; display: flex; gap: 2px; }
+.mv-ctrls button { width: 32px; height: 32px; border: none; background: none; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 8px; }
+.mv-ctrls button:hover { background: rgba(255,255,255,.15); }
+.mv-ctrls svg { width: 17px; height: 17px; }
+.mv-qmenu { position: absolute; right: 10px; bottom: 48px; background: #141419; border: 1px solid #2e2e36; border-radius: 10px; padding: 6px; z-index: 4; min-width: 150px; box-shadow: 0 10px 30px rgba(0,0,0,.6); }
+.mv-qmenu.hidden { display: none; }
+.mv-qmenu button { display: flex; width: 100%; align-items: center; gap: 8px; background: none; border: none; color: #e8e8ea; font-size: 13px; font-weight: 600; padding: 8px 10px; border-radius: 7px; cursor: pointer; text-align: left; }
+.mv-qmenu button:hover { background: #26262e; }
+.mv-qmenu button.sel { color: #ff5a5a; }
+@media (hover: none) { .mv-ctrls { opacity: 1; } .mv-playbtn { opacity: .85; } }
+.mv-wrap.empty-wrap { border: 1.5px dashed #3a3a42; background: #141419; }
+.mv-slot.empty { background: none; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer; width: 100%; border: none; }
 .mv-slot.empty:hover { border-color: #55555f; }
 .mv-plus { width: 44px; height: 44px; border-radius: 50%; background: #26272c; display: flex; align-items: center; justify-content: center; color: #fff; }
 .mv-plus svg { width: 22px; height: 22px; }
 .mv-slot-txt { font-size: 14px; font-weight: 600; }
 .mv-slot-sub { font-size: 12px; color: #9a9aa0; }
 .mv-slot.filled { cursor: pointer; }
-.mv-slot.filled.active { border-color: var(--f4k-red); box-shadow: 0 0 0 1px var(--f4k-red); }
 .mv-slot video { width: 100%; height: 100%; object-fit: contain; background: #000; display: block; }
-.mv-slot-name { position: absolute; left: 10px; bottom: 10px; background: rgba(0,0,0,.7); color: #fff; font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 7px; max-width: 70%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mv-slot-name { position: absolute; left: 12px; top: 10px; color: #fff; font-size: 15px; font-weight: 800; text-shadow: 0 1px 6px rgba(0,0,0,.8); max-width: 60%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 2; }
 .mv-slot-status { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); color: #bdbdc2; font-size: 13px; font-weight: 600; pointer-events: none; }
 .mv-slot-btns { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; }
 .mv-slot-btns button { width: 32px; height: 32px; border: none; border-radius: 50%; background: rgba(0,0,0,.65); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
@@ -2432,7 +2456,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                     <h2 class="iptv-title">Xem nhiều kênh</h2>
                     <p class="iptv-sub" id="mv-count">0/4 kênh</p>
                 </div>
-                <button class="mv-icon-btn" onclick="mvToggleLayout()" title="Đổi bố cục"><i data-lucide="layout-grid"></i></button>
+                <button class="mv-icon-btn" id="mv-layout-btn" onclick="mvToggleLayout()" title="Đổi bố cục"><i data-lucide="layout-grid"></i></button>
                 <button class="mv-icon-btn" onclick="mvFullscreen()" title="Toàn màn hình"><i data-lucide="maximize"></i></button>
                 <button class="iptv-add-btn" onclick="mvAddChannel()"><i data-lucide="plus"></i> Thêm kênh</button>
             </div>
@@ -5792,14 +5816,31 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             const n = mvSlots.filter(Boolean).length;
             const c = document.getElementById('mv-count'); if (c) c.textContent = n + '/4 kênh';
             g.innerHTML = mvSlots.map(function (ch, i) {
-                if (!ch) return '<button class="mv-slot empty" onclick="mvOpenPicker(' + i + ')"><span class="mv-plus"><i data-lucide="plus"></i></span><span class="mv-slot-txt">Thêm kênh</span><span class="mv-slot-sub">Ô ' + (i + 1) + '</span></button>';
-                return '<div class="mv-slot filled' + (i === mvActive ? ' active' : '') + '" onclick="mvSetActive(' + i + ')">'
+                if (!ch) return '<div class="mv-wrap empty-wrap" data-i="' + i + '"><button class="mv-slot empty" onclick="mvOpenPicker(' + i + ')"><span class="mv-plus"><i data-lucide="plus"></i></span><span class="mv-slot-txt">Thêm kênh</span><span class="mv-slot-sub">Ô ' + (i + 1) + '</span></button></div>';
+                return '<div class="mv-wrap' + (i === mvActive ? ' mv-focused' : '') + '" data-i="' + i + '">'
+                    + '<div class="mv-slot filled" data-i="' + i + '" id="mv-slot-' + i + '" onclick="mvSetActive(' + i + ')">'
                     + '<video id="mv-video-' + i + '" playsinline' + (i === mvActive ? '' : ' muted') + '></video>'
                     + '<span class="mv-slot-name">' + esc(ch.name) + '</span>'
                     + '<span class="mv-slot-status" id="mv-status-' + i + '"></span>'
                     + '<span class="mv-slot-btns"><button onclick="event.stopPropagation();mvOpenPicker(' + i + ')" title="Đổi kênh"><i data-lucide="repeat"></i></button><button onclick="event.stopPropagation();mvRemove(' + i + ')" title="Bỏ kênh"><i data-lucide="x"></i></button></span>'
+                    + '<button class="mv-playbtn" id="mv-playbtn-' + i + '" onclick="mvTogglePlay(' + i + ', event)" title="Dừng / Phát"><i data-lucide="pause"></i></button>'
+                    + '<div class="mv-ctrls"><span class="mv-live-badge">● TRỰC TIẾP</span><span class="mv-ctrls-right">'
+                    + '<button onclick="mvSlotVolume(' + i + ', event)" title="Âm thanh"><i data-lucide="' + (i === mvActive ? 'volume-2' : 'volume-x') + '" id="mv-volic-' + i + '"></i></button>'
+                    + '<button onclick="mvToggleQuality(' + i + ', event)" title="Chất lượng"><i data-lucide="sliders-horizontal"></i></button>'
+                    + '<button onclick="mvSlotAspect(' + i + ', event)" title="Khung hình"><i data-lucide="proportions"></i></button>'
+                    + '<button onclick="mvSlotPip(' + i + ', event)" title="Thu nhỏ"><i data-lucide="picture-in-picture-2"></i></button>'
+                    + '<button onclick="mvSlotFs(' + i + ', event)" title="Toàn màn hình"><i data-lucide="maximize"></i></button>'
+                    + '</span></div>'
+                    + '<div class="mv-qmenu hidden" id="mv-qmenu-' + i + '"></div>'
+                    + '</div>'
+                    + '<div class="mv-bar"><span class="mv-bar-name" id="mv-barname-' + i + '">' + esc(ch.name) + '</span><span class="mv-bar-st" id="mv-barst-' + i + '"></span></div>'
                     + '</div>';
             }).join('');
+            [0, 1, 2, 3].forEach(function (i) {
+                const v = document.getElementById('mv-video-' + i);
+                if (v) { v.addEventListener('play', function () { mvSyncSlotUI(i); }); v.addEventListener('pause', function () { mvSyncSlotUI(i); }); }
+                mvSyncSlotUI(i);
+            });
             if (window.lucide) lucide.createIcons();
         }
         function mvSetStatus(i, txt) { const el = document.getElementById('mv-status-' + i); if (el) el.textContent = txt; }
@@ -5840,8 +5881,98 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
         function mvPlayAll() { mvSlots.forEach(function (ch, i) { if (ch) mvPlay(i); }); }
         function mvSetActive(i) {
             mvActive = i;
-            document.querySelectorAll('.mv-slot.filled').forEach(function (el, idx) { el.classList.toggle('active', idx === i); });
             [0, 1, 2, 3].forEach(function (k) { const v = document.getElementById('mv-video-' + k); if (v) v.muted = k !== i; });
+            mvApplyFocus();
+            [0, 1, 2, 3].forEach(mvSyncSlotUI);
+        }
+        function mvApplyFocus() {
+            document.querySelectorAll('.mv-wrap').forEach(function (el) { el.classList.toggle('mv-focused', Number(el.dataset.i) === mvActive && !!mvSlots[mvActive]); });
+        }
+        function mvSyncSlotUI(i) {
+            const v = document.getElementById('mv-video-' + i);
+            const slot = document.getElementById('mv-slot-' + i);
+            const st = document.getElementById('mv-barst-' + i);
+            const nm = document.getElementById('mv-barname-' + i);
+            const btn = document.getElementById('mv-playbtn-' + i);
+            if (!v || !mvSlots[i]) return;
+            const paused = v.paused;
+            if (slot) slot.classList.toggle('paused', paused);
+            if (btn) { btn.innerHTML = '<i data-lucide="' + (paused ? 'play' : 'pause') + '"></i>'; }
+            if (st) {
+                if (paused) { st.textContent = 'Đã dừng'; st.classList.remove('listening'); }
+                else if (i === mvActive && !v.muted) { st.textContent = 'Đang nghe'; st.classList.add('listening'); }
+                else { st.textContent = 'Đang phát · tắt tiếng'; st.classList.remove('listening'); }
+            }
+            if (nm) nm.innerHTML = (i === mvActive && !v.muted && !paused ? '<i data-lucide="volume-2"></i>' : '') + esc(mvSlots[i].name);
+            const vic = document.getElementById('mv-volic-' + i);
+            if (vic) vic.setAttribute('data-lucide', (i === mvActive && !v.muted) ? 'volume-2' : 'volume-x');
+            if (window.lucide) lucide.createIcons();
+        }
+        function mvTogglePlay(i, ev) {
+            if (ev) ev.stopPropagation();
+            const v = document.getElementById('mv-video-' + i);
+            if (!v) return;
+            if (v.paused) v.play().catch(function () {}); else v.pause();
+            setTimeout(function () { mvSyncSlotUI(i); }, 60);
+        }
+        function mvSlotVolume(i, ev) {
+            if (ev) ev.stopPropagation();
+            const v = document.getElementById('mv-video-' + i);
+            if (!v) return;
+            if (i !== mvActive) { mvSetActive(i); showToast('Đang nghe ' + mvSlots[i].name, 'success'); return; }
+            v.muted = !v.muted;
+            mvSyncSlotUI(i);
+        }
+        function mvSlotAspect(i, ev) {
+            if (ev) ev.stopPropagation();
+            const v = document.getElementById('mv-video-' + i);
+            if (!v) return;
+            const cover = v.style.objectFit !== 'cover';
+            v.style.objectFit = cover ? 'cover' : 'contain';
+            showToast('Khung hình: ' + (cover ? 'Lấp đầy' : 'Vừa màn hình'), 'success');
+        }
+        function mvSlotPip(i, ev) {
+            if (ev) ev.stopPropagation();
+            const v = document.getElementById('mv-video-' + i);
+            if (!v) return;
+            if (document.pictureInPictureElement) { document.exitPictureInPicture().catch(function () {}); return; }
+            if (v.requestPictureInPicture) v.requestPictureInPicture().catch(function () { showToast('Trình duyệt không thu nhỏ được ô này.', 'error'); });
+            else showToast('Trình duyệt không thu nhỏ được ô này.', 'error');
+        }
+        function mvSlotFs(i, ev) {
+            if (ev) ev.stopPropagation();
+            const slot = document.getElementById('mv-slot-' + i);
+            if (!slot) return;
+            if (document.fullscreenElement) { document.exitFullscreen().catch(function () {}); return; }
+            const req = slot.requestFullscreen || slot.webkitRequestFullscreen;
+            if (req) { const pr = req.call(slot); if (pr) pr.catch(function () { showToast('Trình duyệt không cho mở toàn màn hình.', 'error'); }); }
+        }
+        function mvToggleQuality(i, ev) {
+            if (ev) ev.stopPropagation();
+            const m = document.getElementById('mv-qmenu-' + i);
+            if (!m) return;
+            const wasHidden = m.classList.contains('hidden');
+            [0, 1, 2, 3].forEach(function (k) { const x = document.getElementById('mv-qmenu-' + k); if (x) x.classList.add('hidden'); });
+            if (!wasHidden) return;
+            const h = mvHls[i];
+            let html = '';
+            if (h && h.levels && h.levels.length > 1) {
+                const cur = h.currentLevel;
+                html += '<button class="' + (cur === -1 ? 'sel' : '') + '" onclick="mvSetQuality(' + i + ', -1, event)">Tự động</button>';
+                html += h.levels.map(function (lv, li) { return '<button class="' + (cur === li ? 'sel' : '') + '" onclick="mvSetQuality(' + i + ', ' + li + ', event)">' + (lv.height ? lv.height + 'p' : 'Mức ' + (li + 1)) + '</button>'; }).join('');
+            } else {
+                html = '<button class="sel" onclick="mvSetQuality(' + i + ', -1, event)">Tự động</button>';
+            }
+            m.innerHTML = html;
+            m.classList.remove('hidden');
+        }
+        function mvSetQuality(i, lvl, ev) {
+            if (ev) ev.stopPropagation();
+            const h = mvHls[i];
+            if (h) h.currentLevel = lvl;
+            const m = document.getElementById('mv-qmenu-' + i);
+            if (m) m.classList.add('hidden');
+            showToast('Chất lượng: ' + (lvl === -1 ? 'Tự động' : (h && h.levels[lvl] && h.levels[lvl].height ? h.levels[lvl].height + 'p' : 'Mức ' + (lvl + 1))), 'success');
         }
         function mvRemove(i) {
             mvDestroy(i);
@@ -5860,6 +5991,9 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             mvLayout = mvLayout === 'grid' ? 'focus' : 'grid';
             const g = document.getElementById('mv-grid');
             if (g) g.className = 'mv-grid' + (mvLayout === 'focus' ? ' focus' : '');
+            mvApplyFocus();
+            const lb = document.getElementById('mv-layout-btn');
+            if (lb) { lb.innerHTML = '<i data-lucide="' + (mvLayout === 'focus' ? 'layout-panel-left' : 'layout-grid') + '"></i>'; if (window.lucide) lucide.createIcons(); }
         }
         function mvFullscreen() {
             const g = document.getElementById('mv-grid');
