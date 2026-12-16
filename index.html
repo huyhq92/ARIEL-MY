@@ -4753,7 +4753,13 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 window.__hlsProxyNext = undefined;
                 hlsInstance = new Hls({
                     xhrSetup: (xhr, u) => {
-                        if (hlsProxyStart >= 0) xhr.open('GET', HLS_PROXIES[hlsProxyStart] + encodeURIComponent(u), true);
+                        // Chi di duong vong cho yeu cau cung may chu voi kenh (noi chan truc tiep);
+                        // may chu phan phoi hinh (CDN) de di thang de dung dia chi goc cua no
+                        if (hlsProxyStart >= 0) {
+                            let sameHost = false;
+                            try { sameHost = new URL(u).hostname === new URL(resolvedUrl).hostname; } catch (e) { /* bo qua */ }
+                            if (sameHost) xhr.open('GET', HLS_PROXIES[hlsProxyStart] + encodeURIComponent(u), true);
+                        }
                     },
                     enableWorker: false,             // Tắt worker trên Windows để tránh lệch clock âm thanh
                     lowLatencyMode: false,
