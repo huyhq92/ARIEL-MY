@@ -4761,7 +4761,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                     maxBufferLength: 30,
                     maxMaxBufferLength: 60,
                     maxBufferSize: 60 * 1000 * 1000,
-                    manifestLoadingMaxRetry: (typeof window.__hlsProxyNext === 'number' && window.__hlsProxyNext >= 0) ? 8 : 4,
+                    manifestLoadingMaxRetry: hlsProxyStart >= 0 ? 8 : 4,
                     manifestLoadingRetryDelay: 600,
                     manifestLoadingMaxRetryTimeout: 8000,
                     levelLoadingMaxRetry: 4,
