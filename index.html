@@ -1333,7 +1333,12 @@ html, body { margin: 0; padding: 0; background: #000; color: #ededed; }
     color: #fff; display: flex; align-items: center; justify-content: center;
     font-weight: 800; font-size: 12px; flex: none;
 }
-#movie-view { flex: 1; min-height: 0; overflow-y: auto; background: #000; }
+#movie-view { flex: 1; min-height: 0; overflow-y: auto; background: #000; overscroll-behavior-y: contain; }
+#ptr-ind { position: fixed; top: calc(10px + env(safe-area-inset-top)); left: 50%; width: 46px; height: 46px; margin-left: -23px; border-radius: 50%; background: rgba(24, 24, 28, .92); border: 1px solid #34343c; display: flex; align-items: center; justify-content: center; z-index: 400; transform: translateY(-70px); opacity: 0; pointer-events: none; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
+#ptr-ind svg { width: 24px; height: 24px; color: #ff9f43; }
+#ptr-ind.ready svg { color: #ffb066; }
+#ptr-ind.spin svg { animation: ptrSpin .7s linear infinite; }
+@keyframes ptrSpin { to { transform: rotate(360deg); } }
 #tv-view { flex: 1; min-height: 0; overflow: hidden; background: #050505; position: relative; }
 #tv-view .tv-layout { height: 100%; width: 100%; }
 .f4k-genres {
@@ -2821,6 +2826,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
     </div>
 
 
+    <div id="ptr-ind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></div>
     <nav id="f4k-bottomnav" aria-label="Điều hướng chính">
         <button data-bnav="home" class="active" onclick="movieNavHome()"><i data-lucide="home"></i>Trang chủ</button>
         <button data-bnav="tv" onclick="switchMode('tv')"><i data-lucide="tv"></i>Truyền hình</button>
@@ -6087,6 +6093,59 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             if (!/\d/.test(t)) return '';
             return t.replace(/\s*\/\s*tập/i, '').trim();
         }
+        // Keo xuong lam moi nhu film4k: keo o dau trang, tha ra la tai lai trang
+        (function () {
+            var ind = null, startY = 0, pull = 0, engaged = false, scroller = null;
+            function getInd() { if (!ind) ind = document.getElementById('ptr-ind'); return ind; }
+            function activeScroller() {
+                var ids = ['iptv-view', 'multiview-view'];
+                for (var i = 0; i < ids.length; i++) { var e = document.getElementById(ids[i]); if (e && e.style.display !== 'none' && e.offsetParent !== null) return e; }
+                var f = document.getElementById('f4k');
+                if (f && f.classList.contains('tv-mode')) return document.getElementById('tv-view');
+                return document.getElementById('movie-view');
+            }
+            function blocked() {
+                if (document.fullscreenElement) return true;
+                var o = document.getElementById('f4k-options');
+                if (o && !o.classList.contains('hidden')) return true;
+                var d = document.getElementById('add-dialog');
+                if (d && !d.classList.contains('hidden')) return true;
+                return false;
+            }
+            function paint() {
+                var el = getInd(); if (!el) return;
+                var y = Math.min(pull * 0.55, 84) - 70;
+                el.style.transform = 'translateY(' + y + 'px)';
+                el.style.opacity = pull > 4 ? '1' : '0';
+                var svg = el.querySelector('svg');
+                if (svg) svg.style.transform = 'rotate(' + Math.min(pull * 2.4, 300) + 'deg)';
+                el.classList.toggle('ready', pull >= 72);
+            }
+            function reset() { pull = 0; engaged = false; var el = getInd(); if (el) { el.style.transition = 'transform .25s ease, opacity .25s ease'; paint(); setTimeout(function () { if (el) el.style.transition = ''; }, 260); } }
+            document.addEventListener('touchstart', function (e) {
+                if (e.touches.length !== 1 || blocked()) { engaged = false; return; }
+                scroller = activeScroller();
+                startY = e.touches[0].clientY; pull = 0; engaged = !!(scroller && scroller.scrollTop <= 0);
+            }, { passive: true });
+            document.addEventListener('touchmove', function (e) {
+                if (!engaged || !scroller) return;
+                if (scroller.scrollTop > 0) { engaged = false; reset(); return; }
+                pull = e.touches[0].clientY - startY;
+                if (pull <= 0) { pull = 0; paint(); return; }
+                e.preventDefault();
+                paint();
+            }, { passive: false });
+            document.addEventListener('touchend', function () {
+                if (!engaged) return;
+                engaged = false;
+                if (pull >= 72) {
+                    var el = getInd();
+                    if (el) { el.classList.add('spin'); el.style.transform = 'translateY(6px)'; el.style.opacity = '1'; var svg = el.querySelector('svg'); if (svg) svg.style.transform = ''; }
+                    setTimeout(function () { location.reload(); }, 350);
+                } else reset();
+            }, { passive: true });
+        })();
+
         function formatRemaining(sec) {
             sec = Math.max(0, Math.floor(sec || 0));
             const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
