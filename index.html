@@ -1886,15 +1886,15 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
 .mv-picker { position: fixed; inset: 0; z-index: 290; background: rgba(0,0,0,.72); display: flex; align-items: center; justify-content: center; padding: 18px; }
 .mv-picker.hidden { display: none; }
 .mv-picker-card { background: #111114; border: 1px solid #2a2a30; border-radius: 18px; width: 100%; max-width: 760px; max-height: 88dvh; display: flex; flex-direction: column; overflow: hidden; }
-.mv-picker-head { display: flex; align-items: center; gap: 10px; padding: 18px 20px 10px; }
+.mv-picker-head { display: flex; align-items: center; gap: 10px; padding: 18px 20px 10px; flex: none; }
 .mv-picker-head h3 { flex: 1; font-size: 20px; font-weight: 800; color: #fff; }
-.mv-picker-tabs { display: flex; gap: 6px; margin: 4px 20px 0; background: #1d1d24; border-radius: 10px; padding: 4px; }
+.mv-picker-tabs { display: flex; gap: 6px; margin: 4px 20px 0; background: #1d1d24; border-radius: 10px; padding: 4px; flex: none; }
 .mv-tab { flex: 1; background: none; border: none; color: #bdbdc2; font-size: 14px; font-weight: 700; padding: 9px 0; border-radius: 8px; cursor: pointer; }
 .mv-tab.active { background: #33333c; color: #fff; }
-.mv-picker-search { display: flex; align-items: center; gap: 8px; margin: 12px 20px 0; background: #1d1d24; border: 1px solid #2c2c34; border-radius: 10px; padding: 0 12px; height: 44px; }
+.mv-picker-search { display: flex; align-items: center; gap: 8px; margin: 12px 20px 0; background: #1d1d24; border: 1px solid #2c2c34; border-radius: 10px; padding: 0 12px; height: 44px; flex: none; }
 .mv-picker-search svg { width: 17px; height: 17px; color: #9a9aa0; flex: none; }
 .mv-picker-search input { flex: 1; min-width: 0; background: none; border: none; outline: none; color: #fff; font-size: 14px; }
-.mv-picker-cats { display: flex; gap: 8px; overflow-x: auto; padding: 12px 20px 10px; scrollbar-width: none; }
+.mv-picker-cats { display: flex; gap: 8px; overflow-x: auto; overflow-y: hidden; padding: 12px 20px 10px; scrollbar-width: none; flex: none; align-items: center; }
 .mv-picker-cats::-webkit-scrollbar { display: none; }
 .mv-cat { flex: none; background: #26272c; border: none; color: #e8e8ea; font-size: 12.5px; font-weight: 600; padding: 8px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
 .mv-cat.active { background: var(--f4k-red); color: #fff; }
