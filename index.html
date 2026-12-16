@@ -1666,6 +1666,43 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
     .f4k-explore-title { font-size: 26px; }
 }
 </style>
+
+<style>
+/* ===== Sua nut trinh phat 2026-12-16: lop giua khong che nut, vung bam lon ===== */
+.f4k-controls { touch-action: manipulation; }
+.f4k-center { pointer-events: none; z-index: 2; }
+.f4k-center button { pointer-events: auto; }
+.f4k-icon-row, .f4k-pip-btn, .f4k-fs-head, .f4k-bottom { z-index: 6; }
+.f4k-options { z-index: 12; }
+.f4k-play-btn { background: transparent; border: none; width: 84px; height: 84px; }
+.f4k-play-btn svg { width: 48px; height: 48px; fill: #fff; }
+.f4k-seek-btn svg { width: 40px; height: 40px; }
+.f4k-progress { height: 20px; background: transparent; }
+.f4k-progress::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 4px; margin-top: -2px; background: #3a3a3f; border-radius: 999px; }
+.f4k-progress:hover::before { height: 6px; margin-top: -3px; }
+.f4k-progress-buffer { position: absolute; left: 0; top: 50%; height: 4px; margin-top: -2px; width: 0%; background: rgba(255,255,255,.32); border-radius: 999px; }
+.f4k-progress-fill { top: 50%; height: 4px; margin-top: -2px; bottom: auto; background: #fff; }
+.f4k-progress-knob { width: 16px; height: 16px; }
+.f4k-progress-tip { position: absolute; bottom: 22px; transform: translateX(-50%); background: rgba(10,10,12,.92); color: #fff; font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 6px; pointer-events: none; white-space: nowrap; }
+.f4k-vol-wrap { display: flex; align-items: center; gap: 2px; flex: none; }
+.f4k-vol-range { width: 0; opacity: 0; transition: width .25s ease, opacity .25s ease; accent-color: #fff; height: 4px; cursor: pointer; }
+.f4k-vol-wrap:hover .f4k-vol-range, .f4k-vol-range:focus { width: 74px; opacity: 1; }
+@media (hover: none) { .f4k-vol-range { width: 56px; opacity: 1; } }
+.f4k-spinner { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); pointer-events: none; z-index: 3; }
+.f4k-seek-flash { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(10,10,12,.72); color: #fff; font-size: 15px; font-weight: 800; padding: 10px 16px; border-radius: 999px; pointer-events: none; z-index: 7; }
+.f4k-seek-flash.left { left: 12%; }
+.f4k-seek-flash.right { right: 12%; }
+@media (min-width: 641px) {
+    .f4k-bottom .f4k-bar-btn { display: flex; }
+    .f4k-bottom .f4k-dup-wide { display: none; }
+}
+#main-player:fullscreen .f4k-bottom .f4k-bar-btn { display: flex; }
+#main-player:fullscreen .f4k-bottom .f4k-dup-wide { display: none; }
+@media (max-width: 640px) and (orientation: landscape) {
+    .f4k-icon-row { display: flex; }
+    .f4k-bottom .f4k-dup-wide { display: none; }
+}
+</style>
 </head>
 
 <body class="selection:bg-indigo-500/30">
@@ -2081,19 +2118,22 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                         <div class="f4k-bottom">
                             <span id="f4k-time-cur" class="f4k-time">0:00</span>
                             <div id="f4k-progress" class="f4k-progress">
+                                <div id="f4k-progress-buffer" class="f4k-progress-buffer"></div>
                                 <div id="f4k-progress-fill" class="f4k-progress-fill"></div>
                                 <div id="f4k-progress-knob" class="f4k-progress-knob"></div>
+                                <div id="f4k-progress-tip" class="f4k-progress-tip hidden">0:00</div>
                             </div>
                             <span id="f4k-time-left" class="f4k-time">-0:00</span>
-                            <button class="f4k-bar-btn f4k-wide-only" id="f4k-vol-btn" onclick="f4kToggleMute()" title="Âm lượng"><i data-lucide="volume-2"></i></button>
-                            <button class="f4k-bar-btn f4k-wide-only" onclick="f4kOpenOptionsView('quality')" title="Chất lượng"><i data-lucide="sliders-horizontal"></i></button>
-                            <button class="f4k-bar-btn f4k-wide-only" onclick="f4kOpenOptionsView('audio')" title="Âm thanh"><i data-lucide="music"></i></button>
-                            <button class="f4k-bar-btn f4k-wide-only" onclick="f4kOpenOptionsView('subs')" title="Phụ đề"><i data-lucide="captions"></i></button>
-                            <button class="f4k-bar-btn f4k-wide-only" onclick="f4kOpenOptionsView('speed')" title="Tốc độ"><i data-lucide="gauge"></i></button>
-                            <button class="f4k-bar-btn f4k-wide-only" onclick="f4kPip()" title="Thu nhỏ"><i data-lucide="picture-in-picture-2"></i></button>
-                            <button class="f4k-bar-btn" onclick="f4kOpenOptions()" title="Tuỳ chọn phát"><i data-lucide="more-horizontal"></i></button>
-                            <button class="f4k-bar-btn" onclick="toggleFullscreen()" title="Toàn màn hình"><i data-lucide="maximize"></i></button>
+                            <span class="f4k-vol-wrap"><button class="f4k-bar-btn" id="f4k-vol-btn" onclick="f4kToggleMute()" title="Âm lượng"><i data-lucide="volume-2"></i></button><input id="f4k-vol-range" class="f4k-vol-range" type="range" min="0" max="1" step="0.05" value="1" oninput="f4kSetVolume(this.value)" title="Mức âm lượng"></span>
+                            <button class="f4k-bar-btn f4k-wide-only f4k-dup-wide" onclick="f4kOpenOptionsView('quality')" title="Chất lượng"><i data-lucide="sliders-horizontal"></i></button>
+                            <button class="f4k-bar-btn f4k-wide-only f4k-dup-wide" onclick="f4kOpenOptionsView('audio')" title="Âm thanh"><i data-lucide="music"></i></button>
+                            <button class="f4k-bar-btn f4k-wide-only f4k-dup-wide" onclick="f4kOpenOptionsView('subs')" title="Phụ đề"><i data-lucide="captions"></i></button>
+                            <button class="f4k-bar-btn f4k-wide-only f4k-dup-wide" onclick="f4kOpenOptionsView('speed')" title="Tốc độ"><i data-lucide="gauge"></i></button>
+                            <button class="f4k-bar-btn f4k-wide-only f4k-dup-wide" onclick="f4kPip()" title="Thu nhỏ"><i data-lucide="picture-in-picture-2"></i></button>
+                            <button class="f4k-bar-btn f4k-dup-wide" onclick="f4kOpenOptions()" title="Tuỳ chọn phát"><i data-lucide="more-horizontal"></i></button>
+                            <button class="f4k-bar-btn f4k-dup-wide" onclick="toggleFullscreen()" title="Toàn màn hình"><i data-lucide="maximize"></i></button>
                         </div>
+                        <div id="f4k-seek-flash" class="f4k-seek-flash hidden"></div>
                         <div id="f4k-options" class="f4k-options hidden">
                             <div class="f4k-options-head">
                                 <button id="f4k-options-back" class="f4k-options-back hidden" onclick="f4kOptionsBack()"><i data-lucide="chevron-left"></i></button>
@@ -5482,6 +5522,15 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             const knob = document.getElementById('f4k-progress-knob');
             if (fill) fill.style.width = pct + '%';
             if (knob) knob.style.left = pct + '%';
+            const bufEl = document.getElementById('f4k-progress-buffer');
+            if (bufEl) {
+                let bp = 0;
+                try {
+                    const b = videoPlayer.buffered;
+                    if (b && b.length && isFinite(dur) && dur > 0) bp = Math.min(100, b.end(b.length - 1) / dur * 100);
+                } catch (e) { /* bo qua */ }
+                bufEl.style.width = bp + '%';
+            }
             const curEl = document.getElementById('f4k-time-cur');
             const leftEl = document.getElementById('f4k-time-left');
             if (curEl) curEl.textContent = f4kFmt(cur);
@@ -5518,6 +5567,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 if (isFinite(dur) && t > dur) t = dur;
                 videoPlayer.currentTime = t;
             } catch (e) { /* bo qua */ }
+            f4kSeekFlash(delta);
             f4kSyncUI();
             f4kShowControls();
         }
@@ -5541,10 +5591,33 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             f4kRenderOptions();
             f4kShowControls();
         }
+        function f4kSetVolume(v) {
+            try {
+                videoPlayer.volume = Math.min(1, Math.max(0, parseFloat(v) || 0));
+                videoPlayer.muted = videoPlayer.volume === 0;
+            } catch (e) { /* bo qua */ }
+            f4kSyncVolIcon();
+            f4kShowControls();
+        }
+        function f4kSyncVolIcon() {
+            const b = document.getElementById('f4k-vol-btn');
+            const r = document.getElementById('f4k-vol-range');
+            if (r) r.value = String(videoPlayer.muted ? 0 : (videoPlayer.volume || 0));
+            if (b) { b.innerHTML = '<i data-lucide="' + ((videoPlayer.muted || videoPlayer.volume === 0) ? 'volume-x' : (videoPlayer.volume < 0.5 ? 'volume-1' : 'volume-2')) + '"></i>'; if (window.lucide) lucide.createIcons(); }
+        }
+        function f4kSeekFlash(delta) {
+            const f = document.getElementById('f4k-seek-flash');
+            if (!f) return;
+            f.textContent = (delta > 0 ? '+' : '') + delta + ' giây';
+            f.classList.remove('hidden', 'left', 'right');
+            f.classList.add(delta > 0 ? 'right' : 'left');
+            if (f._t) clearTimeout(f._t);
+            f._t = setTimeout(function () { f.classList.add('hidden'); }, 650);
+        }
         function f4kToggleMute() {
             try { videoPlayer.muted = !videoPlayer.muted; } catch (e) { /* bỏ qua */ }
             const b = document.getElementById('f4k-vol-btn');
-            if (b) { b.innerHTML = '<i data-lucide="' + (videoPlayer.muted ? 'volume-x' : 'volume-2') + '"></i>'; if (window.lucide) lucide.createIcons(); }
+            f4kSyncVolIcon();
             f4kShowControls();
         }
         function f4kPip() {
@@ -5610,6 +5683,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 if (back) back.classList.remove('hidden');
                 const auto = !hlsInstance || hlsInstance.currentLevel < 0 || hlsInstance.autoLevelEnabled;
                 html += '<button class="f4k-opt-row" onclick="f4kSetQuality(-1)"><span class="opt-name">Tự động<span class="opt-sub">Tự điều chỉnh theo tốc độ mạng</span></span>' + (auto ? '<i data-lucide="check" class="opt-check"></i>' : '') + '</button>';
+                if (!hlsInstance || !hlsInstance.levels || !hlsInstance.levels.length) html += '<button class="f4k-opt-row"><span class="opt-name">Chưa có danh sách chất lượng<span class="opt-sub">Phim phát lên rồi mở lại mục này nhé</span></span></button>';
                 if (hlsInstance && hlsInstance.levels) {
                     hlsInstance.levels.forEach(function (lv, i) {
                         const sel = !auto && hlsInstance.currentLevel === i;
@@ -5688,18 +5762,35 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
         videoPlayer.addEventListener('pause', function () { f4kSyncUI(); f4kShowControls(); });
         videoPlayer.addEventListener('waiting', function () {
             const sp = document.getElementById('f4k-spinner');
-            const pb = document.getElementById('f4k-play-btn');
             if (f4kActive && sp) sp.classList.remove('hidden');
-            if (f4kActive && pb) pb.classList.add('hidden');
         });
+        videoPlayer.addEventListener('ended', function () { if (f4kActive) { f4kSyncUI(); f4kShowControls(); } });
+        videoPlayer.addEventListener('volumechange', function () { if (f4kActive) f4kSyncVolIcon(); });
         ['playing', 'canplay'].forEach(function (ev) {
             videoPlayer.addEventListener(ev, function () {
                 const sp = document.getElementById('f4k-spinner');
-                const pb = document.getElementById('f4k-play-btn');
                 if (sp) sp.classList.add('hidden');
-                if (pb) pb.classList.remove('hidden');
                 f4kSyncUI();
             });
+        });
+
+        // Phim tat tren may tinh khi dang xem phim
+        document.addEventListener('keydown', function (e) {
+            if (!f4kActive) return;
+            const tag = (e.target && e.target.tagName) || '';
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+            const optsK = document.getElementById('f4k-options');
+            if (optsK && !optsK.classList.contains('hidden')) {
+                if (e.key === 'Escape') { f4kCloseOptions(); e.preventDefault(); }
+                return;
+            }
+            if (e.key === ' ' || e.key === 'k' || e.key === 'K') { f4kTogglePlay(); e.preventDefault(); }
+            else if (e.key === 'ArrowRight') { f4kSeek(10); e.preventDefault(); }
+            else if (e.key === 'ArrowLeft') { f4kSeek(-10); e.preventDefault(); }
+            else if (e.key === 'ArrowUp') { f4kSetVolume((videoPlayer.volume || 0) + 0.1); e.preventDefault(); }
+            else if (e.key === 'ArrowDown') { f4kSetVolume((videoPlayer.volume || 0) - 0.1); e.preventDefault(); }
+            else if (e.key === 'm' || e.key === 'M') { f4kToggleMute(); }
+            else if (e.key === 'f' || e.key === 'F') { toggleFullscreen(); }
         });
 
         // Bam vao vung trinh phat: hien dieu khien; bam dung vung trong thi phat/dung
@@ -5709,11 +5800,21 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             c.addEventListener('pointermove', function () { if (f4kActive) f4kShowControls(); });
             c.addEventListener('click', function (e) {
                 if (!f4kActive) return;
+                const opts = document.getElementById('f4k-options');
+                if (opts && !opts.classList.contains('hidden')) {
+                    if (!opts.contains(e.target)) f4kCloseOptions();
+                    f4kShowControls();
+                    return;
+                }
+                if (c.classList.contains('idle')) { f4kShowControls(); return; }
                 if (e.target === c || e.target.classList.contains('f4k-center')) f4kTogglePlay();
                 else f4kShowControls();
             });
             c.addEventListener('dblclick', function (e) {
                 if (!f4kActive) return;
+                const optsD = document.getElementById('f4k-options');
+                if (optsD && !optsD.classList.contains('hidden')) return;
+                if (e.target.closest && e.target.closest('button, .f4k-bottom, .f4k-icon-row')) return;
                 const r = c.getBoundingClientRect();
                 const x = (e.clientX - r.left) / r.width;
                 if (x < 0.35) f4kSeek(-10);
@@ -5736,7 +5837,18 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                     seekTo(e.clientX);
                     e.preventDefault();
                 });
-                prog.addEventListener('pointermove', function (e) { if (dragging) seekTo(e.clientX); });
+                const tip = document.getElementById('f4k-progress-tip');
+                function showTip(clientX) {
+                    if (!tip) return;
+                    const r = prog.getBoundingClientRect();
+                    const ratio = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+                    const dur = videoPlayer.duration;
+                    tip.textContent = f4kFmt(isFinite(dur) ? ratio * dur : 0);
+                    tip.style.left = (ratio * 100) + '%';
+                    tip.classList.remove('hidden');
+                }
+                prog.addEventListener('pointermove', function (e) { showTip(e.clientX); if (dragging) seekTo(e.clientX); });
+                prog.addEventListener('pointerleave', function () { if (tip) tip.classList.add('hidden'); });
                 prog.addEventListener('pointerup', function () { dragging = false; f4kShowControls(); });
                 prog.addEventListener('pointercancel', function () { dragging = false; });
             }
