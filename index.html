@@ -1633,7 +1633,11 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
     #f4k.tv-mode .tv-layout { flex: none; height: auto; overflow: visible; }
     #f4k.tv-mode #sidebar { flex: none; overflow: visible; }
     #f4k.tv-mode #sidebar .flex-1.overflow-hidden { overflow: visible; }
-    #f4k.tv-mode #channel-list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 8px; padding: 10px 0 16px; align-content: start; overflow: visible; height: auto; }
+    #f4k.tv-mode #channel-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 12px 8px; padding: 10px 0 16px; align-content: start; overflow: visible; height: auto; }
+    #f4k.tv-mode .channel-item { min-width: 0; }
+    #f4k.tv-mode .channel-item .ch-logo img { max-width: 100%; }
+    #f4k.tv-mode #category-tabs { scrollbar-width: none; }
+    #f4k.tv-mode #category-tabs::-webkit-scrollbar { display: none; }
     #f4k.tv-mode .channel-item .ch-logo { padding: 5px; border-radius: 10px; }
     #f4k.tv-mode .channel-item .ch-meta h3 { font-size: 11.5px; }
     #f4k.tv-mode .channel-item { flex-direction: column; align-items: stretch; gap: 6px; padding: 0; border-radius: 12px; background: transparent !important; }
@@ -1643,8 +1647,11 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
     #f4k.tv-mode .channel-item .ch-meta h3 { font-size: 12.5px; color: #fff !important; }
     #f4k.tv-mode .channel-item .ch-meta p { display: none; }
     #f4k.tv-mode .channel-item .playing-indicator { position: absolute; top: 6px; right: 8px; margin: 0; z-index: 2; }
-    #f4k.tv-mode .channel-item.active .ch-logo { border-color: #ff304f; box-shadow: 0 0 0 1px #ff304f; }
+    #f4k.tv-mode .channel-item.active .ch-logo { border: 2px solid transparent; background: linear-gradient(#26272c, #26272c) padding-box, conic-gradient(from var(--ch-a, 0deg), #ff304f, #ff9f1a, #ffe600, #2ee66b, #22c1ff, #7a5cff, #ff4fd8, #ff304f) border-box; animation: chRainbow 3s linear infinite; box-shadow: 0 0 14px rgba(255, 80, 200, .35); }
+    #f4k.tv-mode .channel-item.active .ch-meta h3 { color: #ffd166 !important; }
     #f4k.tv-mode .channel-item .active-glow { display: none; }
+    @property --ch-a { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+    @keyframes chRainbow { to { --ch-a: 360deg; } }
     #f4k.tv-mode #f4k-topbar { display: none; }
     #f4k.tv-mode #epg-toggle-btn { display: none !important; }
 }
