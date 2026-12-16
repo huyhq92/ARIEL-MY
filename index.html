@@ -4755,7 +4755,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                     maxBufferLength: 30,
                     maxMaxBufferLength: 60,
                     maxBufferSize: 60 * 1000 * 1000,
-                    manifestLoadingMaxRetry: 10,
+                    manifestLoadingMaxRetry: 4,
                     manifestLoadingRetryDelay: 1000,
                     manifestLoadingMaxRetryTimeout: 64000,
                     levelLoadingMaxRetry: 10,
@@ -4880,6 +4880,8 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 let hlsNetworkRecoveries = 0;
                 const HLS_PROXIES = ['https://corsproxy.site/?', 'https://api.codetabs.com/v1/proxy?quest=', 'https://api.allorigins.win/raw?url='];
                 let hlsProxyIdx = -1;
+                let hlsManifestOk = false;
+                hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => { hlsManifestOk = true; });
                 hlsInstance.config.xhrSetup = (xhr, u) => {
                     if (hlsProxyIdx >= 0) xhr.open('GET', HLS_PROXIES[hlsProxyIdx] + encodeURIComponent(u), true);
                 };
@@ -4889,6 +4891,15 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                         switch (data.type) {
                             case Hls.ErrorTypes.NETWORK_ERROR:
                                 console.warn('HLS network error, retrying...', data.details);
+                                // Chua lay duoc danh sach phat ma da loi mang: nhieu kha nang nguon chan
+                                // truc tiep, doi duong vong ngay thay vi thu lai nhieu lan
+                                if (!hlsManifestOk && hlsProxyIdx < HLS_PROXIES.length - 1) {
+                                    hlsProxyIdx++;
+                                    hlsNetworkRecoveries = 0;
+                                    showToast('Kênh này đang bị chặn trực tiếp, đang thử đường vòng…', 'warning');
+                                    hlsInstance.startLoad();
+                                    break;
+                                }
                                 if (currentPlayingIsMovie && data.response && data.response.code === 404) {
                                     const sp404 = document.getElementById('f4k-spinner');
                                     if (sp404) sp404.classList.add('hidden');
