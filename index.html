@@ -3627,15 +3627,18 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             const SHORTENER_HOSTS = ['tinyurl.com', 'bit.ly', 'is.gd', 'v.gd', 't.co', 's.id', 'cutt.ly', 'rb.gy', 'shorturl.at', 'rebrand.ly'];
             let urlHost = '';
             try { urlHost = new URL(urlInput).hostname.toLowerCase(); } catch (e) { /* bo qua */ }
-            if (SHORTENER_HOSTS.includes(urlHost)) {
-                const normShort = urlInput.trim().replace(/\/+$/, '').toLowerCase();
+            // Ban guong cung trang cho moi dia chi da duoc guong san (ke ca link thuong bi chan)
+            {
+                const normUrl = urlInput.trim().replace(/\/+$/, '').toLowerCase();
                 try {
                     const mapRes = await fetch('shortlinks.json?v=' + Date.now());
                     if (mapRes.ok) {
                         const map = await mapRes.json();
-                        if (map[normShort]) candidateUrls.push({ label: 'Bản gương link rút gọn', url: map[normShort], raw: true });
+                        if (map[normUrl]) candidateUrls.push({ label: 'Bản gương cùng trang', url: map[normUrl], raw: true });
                     }
                 } catch (e) { /* bo qua */ }
+            }
+            if (SHORTENER_HOSTS.includes(urlHost)) {
                 const resolvers = [
                     { label: 'Giải link Allorigins', url: 'https://api.allorigins.win/get?url=' + encodeURIComponent(urlInput), pick: j => j && j.status && j.status.url },
                     { label: 'Giải link Codetabs', url: 'https://api.codetabs.com/v1/loc?quest=' + encodeURIComponent(urlInput), pick: j => j && j.location }
