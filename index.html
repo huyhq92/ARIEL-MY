@@ -1748,6 +1748,14 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
 .f4k-opt-info .opt-sub { font-size: 12px; color: #9a9aa0; }
 .f4k-opt-info .opt-val { color: #9a9aa0; font-size: 13.5px; }
 </style>
+
+<style>
+/* Toan man hinh: khung phat lap day man hinh that, nut quay lai de bam */
+#main-player:fullscreen { width: 100%; height: 100%; aspect-ratio: auto; background: #000; }
+#main-player:fullscreen .video-container { width: 100%; height: 100%; }
+#main-player:fullscreen video { width: 100%; height: 100%; }
+.f4k-fs-head button { padding: 10px 12px; margin: -6px 0 -6px -8px; }
+</style>
 </head>
 
 <body class="selection:bg-indigo-500/30">
@@ -5533,7 +5541,18 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 if (root && o.parentElement !== root) root.appendChild(o);
             }
         }
-        document.addEventListener('fullscreenchange', function () { f4kPlaceOptions(); if (f4kActive) f4kShowControls(); });
+        document.addEventListener('fullscreenchange', function () {
+            f4kPlaceOptions();
+            try {
+                if (document.fullscreenElement) {
+                    // Vao toan man hinh thi xoay ngang luon nhu film4k
+                    if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function () { /* may khong cho xoay thi thoi */ });
+                } else if (screen.orientation && screen.orientation.unlock) {
+                    screen.orientation.unlock();
+                }
+            } catch (e) { /* bo qua */ }
+            if (f4kActive) f4kShowControls();
+        });
 
         function f4kEnter() {
             f4kActive = true;
