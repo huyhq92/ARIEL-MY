@@ -1405,6 +1405,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
 .movie-card { width: 196px; }
 .movie-badge { background: rgba(0,0,0,.72); backdrop-filter: blur(4px); font-size: 10px; padding: 3px 7px; border-radius: 6px; }
 .movie-badge-ep { background: rgba(0,0,0,.72); }
+.movie-badge-src { max-width: calc(100% - 12px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .movie-badge-bl { top: auto; bottom: 6px; left: 6px; right: auto; }
 .movie-badge-br { top: auto; bottom: 6px; right: 6px; left: auto; color: #f5c518; }
 .movie-card-title { font-size: 14px; font-weight: 700; color: #fff; margin-top: 8px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -5318,8 +5319,8 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
         function movieCardHTML(m, rank) {
             if (m && m.slug) movieCardCache[m.slug] = m;
             const img = movieImg(m.poster_url || m.thumb_url);
-            const q = movieQualityLabel(m.quality);
-            const langB = movieLangBadge(m);
+            const q = m._shortSourceName ? '' : movieQualityLabel(m.quality);
+            const langB = m._shortSourceName || movieLangBadge(m);
             const epB = rank ? '' : movieEpBadge(m);
             const rating = getPlayerPrefs().showRating ? movieRatingVal(m) : 0;
             let card = '<div class="movie-card" data-slug="' + esc(m.slug) + '" onclick="openMovieDetail(\'' + esc(m.slug) + '\')">'
@@ -5327,7 +5328,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 + (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" onerror="hmPosterError(this)">' : '')
                 + '<span class="movie-poster-fallback">' + esc(m.name || '') + '</span>'
                 + (q ? '<span class="movie-badge">' + esc(q) + '</span>' : '')
-                + (langB ? '<span class="movie-badge movie-badge-ep">' + esc(langB) + '</span>' : '')
+                + (langB ? '<span class="movie-badge movie-badge-ep' + (m._shortSourceName ? ' movie-badge-src' : '') + '">' + esc(langB) + '</span>' : '')
                 + (epB && !/^full$/i.test(epB) ? '<span class="movie-badge movie-badge-bl">' + esc(epB) + '</span>' : '')
                 + (rating ? '<span class="movie-badge ' + (epB && !/^full$/i.test(epB) ? 'movie-badge-br' : 'movie-badge-bl') + '">★' + esc(String(rating)) + '</span>' : '')
                 + '</div>'
@@ -5657,19 +5658,20 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
         let shortCallSeq = 0;
         const shortPending = {};
         let shortLoadToken = 0;
-        let shortState = { source: 'shortflix', cat: '', catName: '', cats: [], catsSource: '', items: [], pg: 1, totalPages: 1, loading: false, error: '' };
+        let shortState = { source: 'shortflix', cat: '', catName: '', cats: [], catsSource: '', items: [], pg: 1, totalPages: 1, loading: false, error: '', allItems: [], allStats: [], allDone: false };
         try {
             const savedShort = JSON.parse(localStorage.getItem('hm_short_state') || '{}');
-            if (savedShort && SHORT_SOURCES.some(function (s) { return s.id === savedShort.source; })) {
+            if (savedShort && (savedShort.source === 'all' || SHORT_SOURCES.some(function (s) { return s.id === savedShort.source; }))) {
                 shortState.source = savedShort.source;
-                shortState.cat = savedShort.cat || '';
-                shortState.catName = savedShort.catName || '';
+                shortState.cat = savedShort.source === 'all' ? '__all__' : (savedShort.cat || '');
+                shortState.catName = savedShort.source === 'all' ? 'Tất cả' : (savedShort.catName || '');
+                if (savedShort.source === 'all') shortState.catsSource = 'all';
             }
         } catch (e) { /* bo qua */ }
         function shortSaveState() {
             try { localStorage.setItem('hm_short_state', JSON.stringify({ source: shortState.source, cat: shortState.cat, catName: shortState.catName })); } catch (e) { /* bo qua */ }
         }
-        function shortSourceMeta(id) { return SHORT_SOURCES.find(function (s) { return s.id === id; }) || SHORT_SOURCES[0]; }
+        function shortSourceMeta(id) { if (id === 'all') return { id: 'all', name: 'Tất cả nguồn' }; return SHORT_SOURCES.find(function (s) { return s.id === id; }) || SHORT_SOURCES[0]; }
         function shortSlug(source, itemId) { return 'short:' + source + ':' + encodeURIComponent(String(itemId)); }
         function shortParseSlug(slug) {
             const m = String(slug || '').match(/^short:([a-z0-9]+):(.+)$/);
@@ -5760,53 +5762,113 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 + '};\n';
             return head + body + tail;
         }
+        // Bo chay chinh (chi tiet/phat) + pool rieng tung nguon cho gop/tim kiem:
+        // plugin dung XHR dong bo nen moi nguon mot worker, chay song song co gioi han,
+        // nguon cham/treo bi cat rieng, khong keo theo cac nguon khac.
+        let shortBootPromise = null;
+        let shortBlobUrl = '';
+        let shortMainInst = null;
+        function shortBoot() {
+            if (shortBootPromise) return shortBootPromise;
+            shortBootPromise = (async function () {
+                const v2 = await shortProbeProxy();
+                const scripts = await shortDecryptScripts();
+                shortBlobUrl = URL.createObjectURL(new Blob([shortWorkerCode(scripts, v2)], { type: 'text/javascript' }));
+                return shortBlobUrl;
+            })().catch(function (e) { shortBootPromise = null; throw e; });
+            return shortBootPromise;
+        }
+        function shortMakeWorker() {
+            const inst = { worker: new Worker(shortBlobUrl), pending: {}, seq: 0 };
+            inst.worker.onmessage = function (e) {
+                const d = e.data || {};
+                const p = inst.pending[d.seq];
+                if (!p) return;
+                delete inst.pending[d.seq];
+                clearTimeout(p.timer);
+                if (d.ok) p.resolve(d);
+                else p.reject(new Error(d.error || 'Loi nguon phim ngan'));
+            };
+            inst.worker.onerror = function () {
+                Object.keys(inst.pending).forEach(function (k) {
+                    clearTimeout(inst.pending[k].timer);
+                    inst.pending[k].reject(new Error('Bo chay nguon phim ngan bi loi'));
+                    delete inst.pending[k];
+                });
+                if (inst === shortMainInst) shortResetWorker();
+                Object.keys(shortPoolInst).forEach(function (id) { if (shortPoolInst[id] === inst) delete shortPoolInst[id]; });
+            };
+            return inst;
+        }
         function shortEnsureWorker() {
             if (shortWorkerReady) return shortWorkerReady;
             shortWorkerReady = (async function () {
-                const v2 = await shortProbeProxy();
-                const scripts = await shortDecryptScripts();
-                const blob = new Blob([shortWorkerCode(scripts, v2)], { type: 'text/javascript' });
-                shortWorker = new Worker(URL.createObjectURL(blob));
-                shortWorker.onmessage = function (e) {
-                    const d = e.data || {};
-                    const p = shortPending[d.seq];
-                    if (!p) return;
-                    delete shortPending[d.seq];
-                    clearTimeout(p.timer);
-                    if (d.ok) p.resolve(d);
-                    else p.reject(new Error(d.error || 'Loi nguon phim ngan'));
-                };
-                shortWorker.onerror = function () {
-                    Object.keys(shortPending).forEach(function (k) {
-                        clearTimeout(shortPending[k].timer);
-                        shortPending[k].reject(new Error('Bo chay nguon phim ngan bi loi'));
-                        delete shortPending[k];
-                    });
-                    shortResetWorker();
-                };
+                await shortBoot();
+                shortMainInst = shortMakeWorker();
+                shortWorker = shortMainInst.worker;
                 return shortWorker;
             })().catch(function (e) { shortWorkerReady = null; throw e; });
             return shortWorkerReady;
         }
         function shortResetWorker() {
-            if (shortWorker) { try { shortWorker.terminate(); } catch (e) { /* bo qua */ } }
+            if (shortMainInst) { try { shortMainInst.worker.terminate(); } catch (e) { /* bo qua */ } }
+            shortMainInst = null;
             shortWorker = null;
             shortWorkerReady = null;
         }
-        async function shortCall(source, fn, args, timeoutMs) {
-            const worker = await shortEnsureWorker();
-            const seq = ++shortCallSeq;
+        function shortCallOn(inst, source, fn, args, timeoutMs, onTimeout) {
             return new Promise(function (resolve, reject) {
+                const seq = ++inst.seq;
                 const timer = setTimeout(function () {
-                    delete shortPending[seq];
-                    shortResetWorker();
+                    delete inst.pending[seq];
+                    try { inst.worker.terminate(); } catch (e) { /* bo qua */ }
+                    if (onTimeout) onTimeout();
+                    Object.keys(inst.pending).forEach(function (k) {
+                        clearTimeout(inst.pending[k].timer);
+                        inst.pending[k].reject(new Error('Nguon phan hoi cham, Thầy thử lại nhé'));
+                        delete inst.pending[k];
+                    });
                     reject(new Error('Nguon phan hoi cham, Thầy thử lại nhé'));
                 }, timeoutMs || 45000);
-                shortPending[seq] = { resolve: resolve, reject: reject, timer: timer };
-                worker.postMessage({ seq: seq, source: source, fn: fn, args: args || [] });
+                inst.pending[seq] = { resolve: resolve, reject: reject, timer: timer };
+                inst.worker.postMessage({ seq: seq, source: source, fn: fn, args: args || [] });
             });
         }
-        function shortCard(item, source) {
+        async function shortCall(source, fn, args, timeoutMs) {
+            await shortEnsureWorker();
+            return shortCallOn(shortMainInst, source, fn, args, timeoutMs, shortResetWorker);
+        }
+        const shortPoolInst = {};
+        const shortPoolChains = {};
+        let shortPoolActive = 0;
+        const shortPoolWaiters = [];
+        function shortPoolAcquire() {
+            return new Promise(function (resolve) {
+                if (shortPoolActive < 4) { shortPoolActive++; resolve(); }
+                else shortPoolWaiters.push(resolve);
+            });
+        }
+        function shortPoolRelease() {
+            const next = shortPoolWaiters.shift();
+            if (next) next();
+            else shortPoolActive = Math.max(0, shortPoolActive - 1);
+        }
+        async function shortPoolCall(source, fn, args, timeoutMs) {
+            const prev = shortPoolChains[source] || Promise.resolve();
+            let releaseChain;
+            shortPoolChains[source] = new Promise(function (r) { releaseChain = r; });
+            await prev;
+            await shortPoolAcquire();
+            try {
+                await shortBoot();
+                if (!shortPoolInst[source]) shortPoolInst[source] = shortMakeWorker();
+                return await shortCallOn(shortPoolInst[source], source, fn, args, timeoutMs, function () { delete shortPoolInst[source]; });
+            } finally {
+                shortPoolRelease();
+                releaseChain();
+            }
+        }
+        function shortCard(item, source, showSource) {
             const ep = String(item.episode_current || '');
             let epBadge = ep;
             if (/hoàn/i.test(ep)) epBadge = 'Hoàn Thành';
@@ -5830,8 +5892,210 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 type: 'phim-ngan',
                 category: [{ name: 'Phim ngắn', slug: 'phim-ngan' }],
                 content: item.content || '',
+                _shortSource: source,
+                _shortSourceName: showSource ? shortSourceMeta(source).name : '',
                 _descTried: true
             };
+        }
+        // ---------- Gop phim ngan tu nhieu nguon (Tat ca / tim kiem) ----------
+        const SHORT_SOURCE_RANK = { shortflix: 0, phimngannet: 1, allshort: 2, minidrama: 3, nartodrama: 4, netshort: 5, dramabox: 6, pinedrama: 7, shortaura: 8, shortmax: 9, yini: 10, shorthot: 11, coigiday: 12, flextv: 13, freereels: 14, shortanywhere: 15 };
+        function shortNormText(s) {
+            return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase()
+                .replace(/[^a-z0-9]+/g, ' ').trim();
+        }
+        function shortDedupeKey(card) {
+            let title = shortNormText(card.name).replace(/^(long tieng|thuyet minh|vietsub|phu de)\s+/, '');
+            const poster = String(card.poster_url || '').split('?')[0].toLowerCase();
+            return title + '|' + poster;
+        }
+        function shortSearchScore(card, kw) {
+            const q = shortNormText(kw);
+            if (!q) return 0;
+            const title = shortNormText(card.name);
+            const hay = title + ' ' + shortNormText(card.origin_name);
+            const tokens = q.split(' ').filter(Boolean);
+            for (const t of tokens) if (hay.indexOf(t) < 0) return -1;
+            let score = tokens.length;
+            if (title === q) score += 100;
+            else if (title.indexOf(q) === 0) score += 50;
+            else if (title.indexOf(q) >= 0) score += 25;
+            return score;
+        }
+        function shortMergeBuckets(buckets, kw) {
+            const seen = {};
+            const out = [];
+            function push(card) {
+                const key = shortDedupeKey(card);
+                if (key in seen) {
+                    const pos = seen[key];
+                    const curRank = SHORT_SOURCE_RANK[out[pos]._shortSource];
+                    const newRank = SHORT_SOURCE_RANK[card._shortSource];
+                    if (newRank !== undefined && (curRank === undefined || newRank < curRank)) out[pos] = card;
+                    return;
+                }
+                seen[key] = out.length;
+                out.push(card);
+            }
+            if (kw) {
+                const flat = [];
+                SHORT_SOURCES.forEach(function (s) {
+                    (buckets[s.id] || []).forEach(function (card, i) {
+                        flat.push({ card: card, score: shortSearchScore(card, kw), rank: SHORT_SOURCE_RANK[s.id], idx: i });
+                    });
+                });
+                const byScore = {};
+                flat.forEach(function (x) { (byScore[x.score] = byScore[x.score] || []).push(x); });
+                Object.keys(byScore).map(Number).sort(function (a, b) { return b - a; }).forEach(function (score) {
+                    const group = byScore[score];
+                    const bySource = {};
+                    group.forEach(function (x) { (bySource[x.card._shortSource] = bySource[x.card._shortSource] || []).push(x); });
+                    let maxLen = 0;
+                    SHORT_SOURCES.forEach(function (src) { maxLen = Math.max(maxLen, (bySource[src.id] || []).length); });
+                    for (let i = 0; i < maxLen; i++) {
+                        SHORT_SOURCES.forEach(function (src) {
+                            const x = (bySource[src.id] || [])[i];
+                            if (x) push(x.card);
+                        });
+                    }
+                });
+            } else {
+                let maxLen = 0;
+                SHORT_SOURCES.forEach(function (s) { maxLen = Math.max(maxLen, (buckets[s.id] || []).length); });
+                for (let i = 0; i < maxLen; i++) {
+                    SHORT_SOURCES.forEach(function (s) {
+                        const card = (buckets[s.id] || [])[i];
+                        if (card) push(card);
+                    });
+                }
+            }
+            return out;
+        }
+        // kind: 'list' (danh muc mac dinh moi nguon) hoac 'search' (tim theo tu khoa).
+        // Tra ket qua tien dan qua onProgress(items, stats, doneCount); nguon loi/treo bo qua.
+        async function shortFetchMany(kind, kw, onProgress) {
+            const buckets = {};
+            const stats = SHORT_SOURCES.map(function (s) {
+                return { source: s.id, name: s.name, status: 'pending', count: 0, matched: 0, ms: 0, attempts: 0, error: '' };
+            });
+            let done = 0;
+            let merged = [];
+            async function runOne(s, si, attempt) {
+                const t0 = Date.now();
+                stats[si].attempts = attempt;
+                try {
+                    const res = await shortPoolCall(s.id,
+                        kind === 'search' ? 'search' : 'getList',
+                        kind === 'search' ? [kw, 1] : ['', 1],
+                        attempt > 1 ? (kind === 'search' ? 12000 : 20000) : (kind === 'search' ? 15000 : 18000));
+                    const data = res.result || {};
+                    const raw = Array.isArray(data.items)
+                        ? data.items.filter(function (it) { return it && it.id !== undefined && it.id !== null && it.id !== ''; })
+                        : [];
+                    let cards = raw.map(function (it) { return shortCard(it, s.id, true); });
+                    stats[si].count = raw.length;
+                    if (kind === 'search') cards = cards.filter(function (c) { return shortSearchScore(c, kw) >= 0; });
+                    buckets[s.id] = cards;
+                    stats[si].matched = cards.length;
+                    stats[si].status = cards.length ? 'ok' : (raw.length ? 'no-match' : 'empty');
+                    stats[si].error = '';
+                } catch (e) {
+                    buckets[s.id] = [];
+                    stats[si].status = /cham|timeout/i.test(String(e && e.message || e)) ? 'timeout' : 'error';
+                    stats[si].error = String(e && e.message || e).slice(0, 120);
+                } finally {
+                    stats[si].ms += Date.now() - t0;
+                    if (attempt === 1) done++;
+                    merged = shortMergeBuckets(buckets, kind === 'search' ? kw : '');
+                    if (onProgress) onProgress(merged, stats, done);
+                }
+            }
+            await Promise.all(SHORT_SOURCES.map(function (s, si) { return runOne(s, si, 1); }));
+            // Nguon timeout/loi o luot dau (thuong do dong loat luc khoi dong pool)
+            // duoc thu lai mot lan; ket qua da hien tien dan nen khong chan luoi.
+            const retry = SHORT_SOURCES.filter(function (s, si) {
+                return stats[si].status === 'timeout' || stats[si].status === 'error';
+            });
+            if (retry.length) {
+                retry.forEach(function (s) {
+                    const si = SHORT_SOURCES.indexOf(s);
+                    stats[si].status = 'retrying';
+                });
+                if (onProgress) onProgress(merged, stats, done);
+                await Promise.all(retry.map(function (s) { return runOne(s, SHORT_SOURCES.indexOf(s), 2); }));
+            }
+            return { items: merged, stats: stats };
+        }
+        function shortAllSlice() {
+            return shortState.allItems.slice((shortState.pg - 1) * 48, shortState.pg * 48);
+        }
+        async function shortLoadAll(token) {
+            if (shortState.allDone && shortState.allItems.length) {
+                shortState.loading = false;
+                shortState.totalPages = Math.max(1, Math.ceil(shortState.allItems.length / 48));
+                if (shortState.pg > shortState.totalPages) shortState.pg = shortState.totalPages;
+                shortState.items = shortAllSlice();
+                if (listState && listState.type === 'phim-ngan') {
+                    listState.items = shortState.items;
+                    listState.total = shortState.allItems.length;
+                    listState.pg = shortState.pg;
+                    listState.totalPages = shortState.totalPages;
+                    listRender();
+                }
+                return;
+            }
+            shortState.allItems = [];
+            shortState.allStats = [];
+            shortState.allDone = false;
+            shortState.items = [];
+            shortState.totalPages = 1;
+            listRenderSkeleton();
+            const countEl = document.getElementById('movie-list-count');
+            if (countEl) countEl.textContent = 'Đang tải · Tất cả nguồn';
+            shortRenderFilters();
+            try {
+                await shortProbeProxy();
+                const result = await shortFetchMany('list', '', function (items, stats, done) {
+                    if (token !== shortLoadToken) return;
+                    shortState.allItems = items;
+                    shortState.allStats = stats;
+                    window.__shortAggStats = stats;
+                    shortState.totalPages = Math.max(1, Math.ceil(items.length / 48));
+                    if (shortState.pg > shortState.totalPages) shortState.pg = shortState.totalPages;
+                    shortState.items = shortAllSlice();
+                    if (listState && listState.type === 'phim-ngan' && (items.length || done >= SHORT_SOURCES.length)) {
+                        listState.items = shortState.items;
+                        listState.total = items.length;
+                        listState.pg = shortState.pg;
+                        listState.totalPages = shortState.totalPages;
+                        listRender();
+                    } else if (countEl) {
+                        countEl.textContent = items.length + ' phim · Tất cả nguồn · đang tải thêm…';
+                    }
+                });
+                if (token !== shortLoadToken) return;
+                shortState.allItems = result.items;
+                shortState.allStats = result.stats;
+                window.__shortAggStats = result.stats;
+                shortState.allDone = true;
+                if (!result.items.length) shortState.error = 'Chưa nguồn nào trả phim lúc này. Thầy bấm Thử lại sau ít phút nhé.';
+            } catch (e) {
+                if (token !== shortLoadToken) return;
+                console.warn('[Phim ngắn] Lỗi gộp nguồn:', e);
+                shortState.error = 'Không gộp được các nguồn lúc này (' + (e && e.message ? e.message : 'lỗi mạng') + ').';
+            }
+            if (token !== shortLoadToken) return;
+            shortState.loading = false;
+            shortState.totalPages = Math.max(1, Math.ceil(shortState.allItems.length / 48));
+            if (shortState.pg > shortState.totalPages) shortState.pg = shortState.totalPages;
+            shortState.items = shortAllSlice();
+            if (listState && listState.type === 'phim-ngan') {
+                listState.items = shortState.items;
+                listState.total = shortState.allItems.length;
+                listState.pg = shortState.pg;
+                listState.totalPages = shortState.totalPages;
+                listRender();
+            }
         }
         function movieNavShort() {
             if (currentMode !== 'movie') switchMode('movie');
@@ -5895,18 +6159,19 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             }
             const rows = document.getElementById('movie-short-rows');
             if (!rows) return;
-            const srcChips = SHORT_SOURCES.map(function (s) {
-                return '<button class="f4k-list-pill' + (s.id === shortState.source ? ' active' : '') + '" onclick="shortSelectSource(\'' + s.id + '\')">' + esc(s.name) + '</button>';
-            }).join('');
-            let catChips;
-            if (shortState.catsSource === shortState.source && shortState.cats.length) {
-                catChips = shortState.cats.map(function (c, i) {
-                    return '<button class="f4k-list-pill' + (String(c.id) === String(shortState.cat) ? ' active' : '') + '" onclick="shortSelectCat(' + i + ')">' + esc(c.name || c.id) + '</button>';
+            const srcChips = '<button class="f4k-list-pill' + (shortState.source === 'all' ? ' active' : '') + '" onclick="shortSelectSource(\'all\')">Tất cả</button>'
+                + SHORT_SOURCES.map(function (s) {
+                    return '<button class="f4k-list-pill' + (s.id === shortState.source ? ' active' : '') + '" onclick="shortSelectSource(\'' + s.id + '\')">' + esc(s.name) + '</button>';
                 }).join('');
-            } else if (shortState.loading) {
-                catChips = '<button class="f4k-list-pill" disabled>Đang tải danh mục…</button>';
-            } else {
-                catChips = '<button class="f4k-list-pill" disabled>—</button>';
+            let catChips = '<button class="f4k-list-pill' + (shortState.cat === '__all__' ? ' active' : '') + '" onclick="shortSelectAllCat()">Tất cả</button>';
+            if (shortState.source !== 'all') {
+                if (shortState.catsSource === shortState.source && shortState.cats.length) {
+                    catChips += shortState.cats.map(function (c, i) {
+                        return '<button class="f4k-list-pill' + (String(c.id) === String(shortState.cat) ? ' active' : '') + '" onclick="shortSelectCat(' + i + ')">' + esc(c.name || c.id) + '</button>';
+                    }).join('');
+                } else if (shortState.loading) {
+                    catChips += '<button class="f4k-list-pill" disabled>Đang tải danh mục…</button>';
+                }
             }
             const restoreShortScroll = hmCaptureChipScroll(function () { return rows.querySelectorAll('.f4k-short-chips'); });
             rows.innerHTML = '<div class="f4k-short-row"><span class="f4k-short-label">NGUỒN</span><div class="f4k-short-chips">' + srcChips + '</div></div>'
@@ -5914,13 +6179,24 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             restoreShortScroll();
         }
         function shortSelectSource(id) {
-            if (shortState.source === id && shortState.items.length) return;
-            shortState.catUser = false;
+            if (shortState.source === id && (shortState.items.length || shortState.loading)) return;
+            shortState.catUser = id === 'all';
             shortState.source = id;
-            shortState.cat = '';
-            shortState.catName = '';
+            shortState.cat = id === 'all' ? '__all__' : '';
+            shortState.catName = id === 'all' ? 'Tất cả' : '';
             shortState.cats = [];
-            shortState.catsSource = '';
+            shortState.catsSource = id === 'all' ? 'all' : '';
+            shortState.pg = 1;
+            shortSaveState();
+            shortRenderFilters();
+            shortLoad();
+        }
+        function shortSelectAllCat() {
+            if (shortState.source === 'all') return;
+            if (shortState.cat === '__all__' && shortState.items.length) return;
+            shortState.catUser = true;
+            shortState.cat = '__all__';
+            shortState.catName = 'Tất cả';
             shortState.pg = 1;
             shortSaveState();
             shortRenderFilters();
@@ -5937,12 +6213,13 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             shortRenderFilters();
             shortLoad();
         }
-        function shortRetry() { shortState.catsSource = ''; shortLoad(); }
+        function shortRetry() { if (shortState.source === 'all') shortState.allDone = false; else shortState.catsSource = ''; shortLoad(); }
         async function shortLoad() {
             const token = ++shortLoadToken;
             const source = shortState.source;
             shortState.loading = true;
             shortState.error = '';
+            if (source === 'all') { await shortLoadAll(token); return; }
             listRenderSkeleton();
             const countEl = document.getElementById('movie-list-count');
             if (countEl) countEl.textContent = 'Đang tải · ' + shortSourceMeta(source).name;
@@ -5955,7 +6232,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                     const cats = Array.isArray(catRes.result) ? catRes.result.filter(function (c) { return c && c.id !== undefined && c.id !== null; }) : [];
                     shortState.cats = cats;
                     shortState.catsSource = source;
-                    if (!cats.some(function (c) { return String(c.id) === String(shortState.cat); })) {
+                    if (shortState.cat !== '__all__' && !cats.some(function (c) { return String(c.id) === String(shortState.cat); })) {
                         shortState.cat = cats.length ? String(cats[0].id) : '';
                         shortState.catName = cats.length ? (cats[0].name || '') : '';
                         shortSaveState();
@@ -5967,13 +6244,13 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 // Danh muc mac dinh trong thi tu thu cac danh muc tiep theo
                 // (chi khi thay chua tu chon danh muc) de khong hien trang trong.
                 const catQueue = [shortState.cat];
-                if (!shortState.catUser && shortState.pg === 1) {
+                if (!shortState.catUser && shortState.cat !== '__all__' && shortState.pg === 1) {
                     (shortState.cats || []).forEach(function (c) {
                         if (String(c.id) !== String(shortState.cat) && catQueue.length < 4) catQueue.push(String(c.id));
                     });
                 }
                 for (const tryCat of catQueue) {
-                    const listRes = await shortCall(source, 'getList', [tryCat, shortState.pg], 45000);
+                    const listRes = await shortCall(source, 'getList', [tryCat === '__all__' ? '' : tryCat, shortState.pg], 45000);
                     if (token !== shortLoadToken) return;
                     data = listRes.result || {};
                     items = Array.isArray(data.items) ? data.items.filter(function (it) { return it && it.id !== undefined && it.id !== null && it.id !== ''; }) : [];
@@ -6019,14 +6296,18 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             const meta = shortSourceMeta(shortState.source);
             const sub = document.getElementById('movie-list-sub');
             if (sub) {
-                if (meta.post && !shortProxyV2 && shortState.items.length) {
+                if (shortState.source === 'all') {
+                    const contrib = (shortState.allStats || []).filter(function (x) { return x.status === 'ok'; }).length;
+                    sub.textContent = contrib + '/16 nguồn đã trả phim' + (shortState.loading ? ' · đang tải thêm…' : '');
+                    sub.classList.remove('hidden');
+                } else if (meta.post && !shortProxyV2 && shortState.items.length) {
                     sub.textContent = 'Nguồn này mở tập qua POST — cần worker đường vòng bản mới mới phát được.';
                     sub.classList.remove('hidden');
                 } else sub.classList.add('hidden');
             }
             shortRenderFilters();
             const c = document.getElementById('movie-list-count');
-            if (c) c.textContent = shortState.items.length + ' phim · ' + meta.name + (shortState.catName ? ' · ' + shortState.catName : '');
+            if (c) c.textContent = (shortState.source === 'all' ? shortState.allItems.length : shortState.items.length) + ' phim · ' + meta.name + (shortState.catName ? ' · ' + shortState.catName : '');
             const g = document.getElementById('movie-list-grid');
             const e = document.getElementById('movie-list-empty');
             if (shortState.items.length) {
@@ -6342,6 +6623,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             if (st.kw) return 'Tìm kiếm';
             if (st.genre) return listGenreLabel(st.genre);
             if (st.type === 'phim-ngan') return 'Phim ngắn';
+            if (st.type === 'short-search') return 'Khám phá';
             if (st.type === 'phim-le') return 'Phim lẻ';
             if (st.type === 'phim-bo') return 'Phim bộ';
             return 'Khám phá';
@@ -6377,7 +6659,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
         }
         function openListing(opts) {
             opts = opts || {};
-            if (opts.type === 'phim-ngan' || opts.genre === 'phim-ngan') { openShortListing(); return; }
+            if ((opts.type === 'phim-ngan' && !opts.shortSearch) || opts.genre === 'phim-ngan') { openShortListing(); return; }
             const shortRowsEl = document.getElementById('movie-short-rows');
             if (shortRowsEl) shortRowsEl.classList.add('hidden');
             if (currentMode !== 'movie') switchMode('movie');
@@ -6385,7 +6667,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             hideMoviePreview();
             hideMovieExtraViews();
             setSubpage(false);
-            listState = { title: opts.title || '', kw: opts.kw || '', type: opts.type || 'all', genre: opts.genre || '', year: '', country: '', lang: '', quality: '', sort: 'new', pg: 1, totalPages: 1, total: 0, items: [], matched: null, matchedExhausted: false, serverPage: 0, loading: false, openMenu: '', showSearch: !!opts.showSearch };
+            listState = { title: opts.title || '', kw: opts.kw || '', type: opts.shortSearch ? 'short-search' : (opts.type || 'all'), genre: opts.genre || '', year: '', country: '', lang: '', quality: '', sort: 'new', pg: 1, totalPages: 1, total: 0, items: [], matched: null, matchedExhausted: false, serverPage: 0, loading: false, openMenu: '', showSearch: !!opts.showSearch, shortItems: [], shortStats: [], shortLoading: false, shortDone: false, shortKey: null };
             document.getElementById('movie-home').classList.add('hidden');
             document.getElementById('movie-detail').classList.add('hidden');
             document.getElementById('movie-watch').classList.add('hidden');
@@ -6394,9 +6676,9 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             if (si) si.value = listState.kw;
             document.getElementById('movie-list-searchbar').classList.toggle('hidden', !listState.showSearch);
             setMovieNavActive(listState.type === 'phim-le' ? 'phim-le' : listState.type === 'phim-bo' ? 'phim-bo' : 'none');
-            setMovieTypeActive(listState.type === 'all' ? null : listState.type);
+            setMovieTypeActive(listState.type === 'all' ? null : listState.type === 'short-search' ? 'phim-ngan' : listState.type);
             setBottomNavActive(listState.showSearch || listState.kw ? 'search' : 'home');
-            movieGenreActive = listState.genre || (listState.type === 'all' ? 'all' : listState.type);
+            movieGenreActive = listState.genre || (listState.type === 'all' ? 'all' : listState.type === 'short-search' ? 'phim-ngan' : listState.type);
             renderMovieGenreChips();
             setMovieHash(listHash());
             listRenderFilters();
@@ -6464,10 +6746,108 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             const e = document.getElementById('movie-list-empty');
             if (e) e.innerHTML = '';
         }
+        // ---------- Tim phim ngan trong Kham pha ----------
+        function shortMatchesListFilters(m) {
+            const st = listState;
+            if (!st) return true;
+            if (st.genre || st.country) return false;
+            if (st.year) {
+                const y = Number(m.year) || 0;
+                if (st.year === 'pre2000') { if (!(y > 0 && y < 2000)) return false; }
+                else if (st.year.indexOf('-') >= 0) { const ab = st.year.split('-'); if (y < Number(ab[0]) || y > Number(ab[1])) return false; }
+                else if (y !== Number(st.year)) return false;
+            }
+            if (st.lang) {
+                const lang = String(m.lang || '') + ' ' + String(m.name || '');
+                const tm = /thuyết minh|thuyet minh/i.test(lang), lt = /lồng tiếng|long tieng/i.test(lang), pd = /vietsub|phụ đề|phu de/i.test(lang);
+                if (st.lang === 'tm' && !tm) return false;
+                if (st.lang === 'lt' && !lt) return false;
+                if (st.lang === 'pd' && !pd) return false;
+                if (st.lang === 'tmpd' && !(tm && pd)) return false;
+            }
+            if (st.quality) {
+                const q = String(m.quality || '').toUpperCase();
+                if (st.quality === '4k' && !/4K|2160/.test(q)) return false;
+                if (st.quality === '1080' && !/FHD|1080/.test(q)) return false;
+                if (st.quality === '720' && !/720/.test(q)) return false;
+                if (st.quality === 'hd' && q !== 'HD') return false;
+                if (st.quality === 'sd' && !/SD|CAM/.test(q)) return false;
+            }
+            return true;
+        }
+        function listShortVisibleItems() {
+            const st = listState;
+            if (!st || !st.kw || st.type !== 'all') return [];
+            return (st.shortItems || []).filter(shortMatchesListFilters);
+        }
+        // Tai phim ngan cho trang danh sach hien tai (tim kiem hoac duyet Tat ca),
+        // ket qua hien tien dan; doi tu khoa/chuyen trang thi ket qua cu bi bo.
+        function ensureShortForList(st) {
+            const key = st.kw ? 'kw:' + st.kw : 'browse';
+            if (st.shortKey === key && (st.shortLoading || st.shortDone)) return;
+            st.shortKey = key;
+            st.shortItems = [];
+            st.shortStats = [];
+            st.shortLoading = true;
+            st.shortDone = false;
+            const kw = st.kw;
+            shortProbeProxy().then(function () {
+                return shortFetchMany(kw ? 'search' : 'list', kw, function (items, stats, done) {
+                    if (listState !== st || st.shortKey !== key) return;
+                    st.shortItems = items;
+                    st.shortStats = stats;
+                    window.__shortSearchStats = stats;
+                    if (st.type === 'short-search') {
+                        st.total = items.length;
+                        st.totalPages = Math.max(1, Math.ceil(items.length / 24));
+                        if (st.pg > st.totalPages) st.pg = st.totalPages;
+                        st.items = items.slice((st.pg - 1) * 24, st.pg * 24);
+                        if (items.length || done >= SHORT_SOURCES.length) listRender();
+                    } else if (st.type === 'all' && st.pg === 1 && items.length) {
+                        listRender();
+                    }
+                });
+            }).then(function (result) {
+                if (listState !== st || st.shortKey !== key) return;
+                st.shortItems = result.items;
+                st.shortStats = result.stats;
+                window.__shortSearchStats = result.stats;
+                st.shortLoading = false;
+                st.shortDone = true;
+                if (st.type === 'short-search') {
+                    st.total = result.items.length;
+                    st.totalPages = Math.max(1, Math.ceil(result.items.length / 24));
+                    if (st.pg > st.totalPages) st.pg = st.totalPages;
+                    st.items = result.items.slice((st.pg - 1) * 24, st.pg * 24);
+                    st.loading = false;
+                    listRender();
+                } else if (st.type === 'all' && st.pg === 1) {
+                    listRender();
+                }
+            }).catch(function (e) {
+                if (listState !== st || st.shortKey !== key) return;
+                console.warn('[Phim ngắn] Lỗi tìm kiếm:', e);
+                st.shortLoading = false;
+                st.shortDone = true;
+                if (st.type === 'short-search') { st.loading = false; listRender(); }
+            });
+        }
         async function listLoad() {
             const st = listState;
             if (!st) return;
             if (st.type === 'phim-ngan') { shortLoad(); return; }
+            if (st.type === 'short-search') {
+                ensureShortForList(st);
+                if (!st.shortItems.length && !st.shortDone) listRenderSkeleton();
+                else {
+                    st.total = st.shortItems.length;
+                    st.totalPages = Math.max(1, Math.ceil(st.shortItems.length / 24));
+                    if (st.pg > st.totalPages) st.pg = st.totalPages;
+                    st.items = st.shortItems.slice((st.pg - 1) * 24, st.pg * 24);
+                    listRender();
+                }
+                return;
+            }
             if (st.loading) { st.pendingReload = true; return; }
             st.loading = true;
             listRenderSkeleton();
@@ -6502,17 +6882,32 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             }
             st.loading = false;
             listRender();
+            // Tim PhimAPI xong moi tim phim ngan: giu toc do tim kiem cu,
+            // ket qua phim ngan hien tien dan va chen len dau trang 1.
             if (st.pendingReload) { st.pendingReload = false; listLoad(); }
+            else if (st.kw && st.type === 'all' && listState === st) ensureShortForList(st);
         }
         function listResetAndLoad() {
             const st = listState;
             st.pg = 1; st.matched = null; st.serverPage = 0; st.matchedExhausted = false; st.openMenu = '';
+            st.items = []; st.total = 0; st.totalPages = 1;
+            if (st.shortKey !== null && st.shortKey !== (st.kw ? 'kw:' + st.kw : 'browse')) {
+                st.shortKey = null; st.shortItems = []; st.shortStats = []; st.shortLoading = false; st.shortDone = false;
+            }
             setMovieHash(listHash());
             listRenderFilters();
             listLoad();
         }
         function listSetType(t) {
-            if (t === 'phim-ngan') { openShortListing(); return; }
+            if (t === 'phim-ngan') {
+                if (listState && (listState.showSearch || listState.kw || listState.type === 'short-search')) {
+                    listState.type = 'short-search'; listState.title = '';
+                    setMovieNavActive('none'); setMovieTypeActive('phim-ngan'); setBottomNavActive('search');
+                    listResetAndLoad();
+                    return;
+                }
+                openShortListing(); return;
+            }
             if (listState && listState.type === 'phim-ngan') { openListing({ type: t }); return; }
             listState.type = t; listState.title = ''; setMovieNavActive(t === 'phim-le' ? 'phim-le' : t === 'phim-bo' ? 'phim-bo' : 'none'); setMovieTypeActive(t === 'all' ? null : t); listResetAndLoad();
         }
@@ -6530,14 +6925,22 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             if (st && st.type === 'phim-ngan') {
                 if (n < 1 || n > shortState.totalPages || n === shortState.pg) return;
                 shortState.pg = n;
-                shortLoad();
+                if (shortState.source === 'all') {
+                    shortState.items = shortAllSlice();
+                    listState.items = shortState.items;
+                    listState.pg = shortState.pg;
+                    listRender();
+                } else shortLoad();
                 const mv2 = document.getElementById('movie-view');
                 if (mv2) mv2.scrollTop = 0;
                 return;
             }
             if (n < 1 || n > st.totalPages || n === st.pg) return;
             st.pg = n;
-            listLoad();
+            if (st.type === 'short-search') {
+                st.items = st.shortItems.slice((st.pg - 1) * 24, st.pg * 24);
+                listRender();
+            } else listLoad();
             const mv = document.getElementById('movie-view');
             if (mv) mv.scrollTop = 0;
         }
@@ -6563,7 +6966,14 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             const langLabel = st.lang ? ((LIST_LANGS.find(function (o) { return o[0] === st.lang; }) || [])[1] || 'Lồng tiếng / Phụ đề') : 'Lồng tiếng / Phụ đề';
             const qualLabel = st.quality ? ((LIST_QUALS.find(function (o) { return o[0] === st.quality; }) || [])[1] || 'Độ phân giải') : 'Độ phân giải';
             const restoreListScroll = hmCaptureChipScroll(function () { return [box]; });
-            box.innerHTML = pill('all', 'Tất cả') + pill('phim-le', 'Phim lẻ') + pill('phim-bo', 'Phim bộ')
+            if (st.type === 'short-search') {
+                box.innerHTML = pill('all', 'Tất cả') + pill('phim-le', 'Phim lẻ') + pill('phim-bo', 'Phim bộ')
+                    + '<button class="f4k-list-pill active" onclick="listSetType(\'phim-ngan\')">Phim ngắn</button>'
+                    + (st.kw ? '<button class="f4k-list-clear" onclick="listClearSearch()">× Xoá tìm kiếm</button>' : '');
+                restoreListScroll();
+                return;
+            }
+            box.innerHTML = pill('all', 'Tất cả') + pill('phim-le', 'Phim lẻ') + pill('phim-bo', 'Phim bộ') + pill('phim-ngan', 'Phim ngắn')
                 + '<span class="f4k-list-fwrap">' + menuBtn('sort', st.sort === 'new' ? 'Sắp xếp' : sortLabel, st.sort !== 'new') + menuList('sort', LIST_SORTS, st.sort, 'listSetSort') + '</span>'
                 + '<span class="f4k-list-fwrap">' + menuBtn('genre', genreLabel, !!st.genre) + menuList('genre', [['', 'Tất cả']].concat(LIST_GENRES), st.genre, 'listSetGenre') + '</span>'
                 + '<span class="f4k-list-fwrap">' + menuBtn('year', yearLabel, !!st.year) + menuList('year', LIST_YEARS, st.year, 'listSetYear') + '</span>'
@@ -6577,20 +6987,54 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             const st = listState;
             if (!st) return;
             if (st.type === 'phim-ngan') { shortRenderList(); return; }
+            if (st.type === 'short-search') {
+                const t2 = document.getElementById('movie-list-title');
+                if (t2) t2.textContent = listTitleText();
+                const sub2 = document.getElementById('movie-list-sub');
+                if (sub2) {
+                    if (st.kw) { sub2.textContent = (st.total || 0).toLocaleString('vi-VN') + ' kết quả phim ngắn cho "' + st.kw + '"' + (st.shortLoading ? ' · đang tìm thêm…' : ''); sub2.classList.remove('hidden'); }
+                    else sub2.classList.add('hidden');
+                }
+                listRenderFilters();
+                const c2 = document.getElementById('movie-list-count');
+                if (c2) c2.textContent = (st.total || 0).toLocaleString('vi-VN') + ' phim ngắn' + (st.shortLoading ? ' · đang tải thêm…' : '');
+                const g2 = document.getElementById('movie-list-grid');
+                const e2 = document.getElementById('movie-list-empty');
+                if (st.items.length) {
+                    if (g2) g2.innerHTML = st.items.map(function (m) { return movieCardHTML(m); }).join('');
+                    if (e2) e2.innerHTML = '';
+                } else if (!st.shortLoading) {
+                    if (g2) g2.innerHTML = '';
+                    if (e2) e2.innerHTML = st.kw
+                        ? '<div class="f4k-empty"><span class="f4k-empty-ic"><i data-lucide="search-x"></i></span><h3>Không tìm thấy phim ngắn nào</h3><p>Thử từ khoá khác hoặc kiểm tra lại chính tả.</p><button class="f4k-empty-btn" onclick="listClearSearch()">Xoá tìm kiếm</button></div>'
+                        : '<div class="f4k-empty"><span class="f4k-empty-ic"><i data-lucide="clapperboard"></i></span><h3>Chưa có phim ngắn</h3><p>Các nguồn chưa trả phim lúc này.</p></div>';
+                }
+                const pg2 = document.getElementById('movie-list-pager');
+                if (pg2) {
+                    pg2.innerHTML = st.totalPages > 1
+                        ? '<button class="f4k-pager-btn" ' + (st.pg <= 1 ? 'disabled' : '') + ' onclick="listGoPage(' + (st.pg - 1) + ')">Trước</button><span class="f4k-pager-info">Trang ' + st.pg + ' / ' + st.totalPages + '</span><button class="f4k-pager-btn" ' + (st.pg >= st.totalPages ? 'disabled' : '') + ' onclick="listGoPage(' + (st.pg + 1) + ')">Tiếp</button>'
+                        : '';
+                }
+                if (window.lucide) lucide.createIcons();
+                return;
+            }
             const t = document.getElementById('movie-list-title');
             if (t) t.textContent = listTitleText();
+            const shortHits = listShortVisibleItems();
+            const totalWithShort = (st.total || 0) + shortHits.length;
             const sub = document.getElementById('movie-list-sub');
             if (sub) {
-                if (st.kw) { sub.textContent = (st.total || 0).toLocaleString('vi-VN') + ' kết quả cho "' + st.kw + '"'; sub.classList.remove('hidden'); }
+                if (st.kw) { sub.textContent = totalWithShort.toLocaleString('vi-VN') + ' kết quả cho "' + st.kw + '"' + (shortHits.length ? ' · gồm ' + shortHits.length + ' phim ngắn' : '') + (st.shortLoading ? ' · đang tìm phim ngắn…' : ''); sub.classList.remove('hidden'); }
                 else sub.classList.add('hidden');
             }
             listRenderFilters();
             const c = document.getElementById('movie-list-count');
-            if (c) c.textContent = (st.total || 0).toLocaleString('vi-VN') + ' phim';
+            if (c) c.textContent = totalWithShort.toLocaleString('vi-VN') + ' phim';
             const g = document.getElementById('movie-list-grid');
             const e = document.getElementById('movie-list-empty');
-            if (st.items.length) {
-                if (g) g.innerHTML = st.items.map(function (m) { return movieCardHTML(m); }).join('');
+            const gridItems = (st.kw && st.type === 'all' && st.pg === 1) ? shortHits.slice(0, 24).concat(st.items) : st.items;
+            if (gridItems.length) {
+                if (g) g.innerHTML = gridItems.map(function (m) { return movieCardHTML(m); }).join('');
                 if (e) e.innerHTML = '';
             } else {
                 if (g) g.innerHTML = '';
