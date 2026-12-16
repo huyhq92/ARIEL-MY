@@ -3619,6 +3619,40 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
 
             const candidateUrls = [];
             if (mirrorUrl) candidateUrls.push({ label: 'Bản sao cùng trang', url: mirrorUrl, raw: true });
+
+            // Link rut gon (tinyurl, bit.ly...): trinh duyet khong di qua duoc vi
+            // buoc chuyen huong khong cho phep doc. Cach xu ly:
+            // 1) Tim ban guong cung trang trong shortlinks.json (may chu cua trang tu tai ve moi 2 gio)
+            // 2) Nho dich vu giai link lay dia chi that roi tai thang dia chi that
+            const SHORTENER_HOSTS = ['tinyurl.com', 'bit.ly', 'is.gd', 'v.gd', 't.co', 's.id', 'cutt.ly', 'rb.gy', 'shorturl.at', 'rebrand.ly'];
+            let urlHost = '';
+            try { urlHost = new URL(urlInput).hostname.toLowerCase(); } catch (e) { /* bo qua */ }
+            if (SHORTENER_HOSTS.includes(urlHost)) {
+                const normShort = urlInput.trim().replace(/\/+$/, '').toLowerCase();
+                try {
+                    const mapRes = await fetch('shortlinks.json?v=' + Date.now());
+                    if (mapRes.ok) {
+                        const map = await mapRes.json();
+                        if (map[normShort]) candidateUrls.push({ label: 'Bản gương link rút gọn', url: map[normShort], raw: true });
+                    }
+                } catch (e) { /* bo qua */ }
+                const resolvers = [
+                    { label: 'Giải link Allorigins', url: 'https://api.allorigins.win/get?url=' + encodeURIComponent(urlInput), pick: j => j && j.status && j.status.url },
+                    { label: 'Giải link Codetabs', url: 'https://api.codetabs.com/v1/loc?quest=' + encodeURIComponent(urlInput), pick: j => j && j.location }
+                ];
+                for (const r of resolvers) {
+                    try {
+                        const rr = await fetch(r.url);
+                        if (!rr.ok) continue;
+                        const jj = await rr.json();
+                        const real = r.pick(jj);
+                        if (real && real !== urlInput) {
+                            candidateUrls.push({ label: 'Địa chỉ thật sau giải link', url: real, raw: false });
+                            break;
+                        }
+                    } catch (e) { /* thu cach tiep theo */ }
+                }
+            }
             for (const proxy of proxies) {
                 candidateUrls.push({
                     label: proxy ? 'Proxy ' + proxy : 'Trực tiếp',
