@@ -1362,7 +1362,7 @@ html, body { margin: 0; padding: 0; background: #000; color: #ededed; }
 #f4k-topbar.scrolled { background: #000; border-bottom: 1px solid rgba(255,255,255,.07); }
 #f4k.tv-mode #f4k-topbar { position: relative; background: #000; border-bottom: 1px solid rgba(255,255,255,.07); }
 .f4k-nav { position: absolute; left: 50%; transform: translateX(-50%); max-width: none; }
-.f4k-search button { display: none; }
+.f4k-search button:not(.f4k-search-clear) { display: none; }
 .f4k-search-icon { display: none; width: 44px; height: 44px; flex: none; border-radius: 50%; background: #2b2c31; border: none; color: #fff; align-items: center; justify-content: center; cursor: pointer; margin-left: auto; }
 .f4k-search-icon svg { width: 20px; height: 20px; }
 button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
@@ -1727,7 +1727,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
 @keyframes f4kPulse { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
 /* Goi y tim kiem */
 .f4k-search { position: relative; }
-.f4k-search-clear { background: #33333c; border: none; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; font-size: 16px; line-height: 1; flex: none; font-family: inherit; }
+.f4k-search .f4k-search-clear { background: #33333c; border: none; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; font-size: 16px; line-height: 1; flex: none; font-family: inherit; }
 .f4k-search-clear svg { width: 15px; height: 15px; }
 .f4k-search-clear.hidden { display: none; }
 #movie-list-searchbar { position: relative; }
