@@ -1048,7 +1048,7 @@ body {
 .f4k-options {
             position: absolute;
             inset: 0;
-            background: rgba(0, 0, 0, 0.97);
+            background: #050506;
             z-index: 10;
             display: flex;
             flex-direction: column;
@@ -4730,6 +4730,22 @@ html, body { margin: 0; padding: 0; background: #000; color: #ededed; }
         // ---------- Dieu khien trinh phat kieu film4k (trang xem phim) ----------
         let f4kActive = false;
         let f4kHideTimer = null;
+        let f4kCueTimer = null;
+
+        // Nang phu de len tren thanh dieu khien: dat moi cau phu de o dong thu 3 tu duoi len
+        function f4kLiftCues() {
+            if (!f4kActive) return;
+            try {
+                const tracks = videoPlayer.textTracks;
+                for (let i = 0; i < tracks.length; i++) {
+                    const cues = tracks[i].cues;
+                    if (!cues) continue;
+                    for (let k = 0; k < cues.length; k++) {
+                        if (cues[k].line !== -3) { cues[k].snapToLines = true; cues[k].line = -3; }
+                    }
+                }
+            } catch (e) { /* bo qua */ }
+        }
         let f4kOptionsView = 'main';
         let f4kAspect = 'contain';
 
@@ -4741,6 +4757,9 @@ html, body { margin: 0; padding: 0; background: #000; color: #ededed; }
             if (window.lucide) lucide.createIcons();
             f4kSyncUI();
             f4kShowControls();
+            f4kLiftCues();
+            if (f4kCueTimer) clearInterval(f4kCueTimer);
+            f4kCueTimer = setInterval(f4kLiftCues, 1000);
         }
 
         function f4kExit() {
@@ -4750,6 +4769,7 @@ html, body { margin: 0; padding: 0; background: #000; color: #ededed; }
             f4kCloseOptions();
             try { videoPlayer.controls = true; videoPlayer.style.objectFit = ''; } catch (e) { /* bo qua */ }
             if (f4kHideTimer) { clearTimeout(f4kHideTimer); f4kHideTimer = null; }
+            if (f4kCueTimer) { clearInterval(f4kCueTimer); f4kCueTimer = null; }
         }
 
         function f4kFmt(t) {
