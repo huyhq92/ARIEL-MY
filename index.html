@@ -1389,6 +1389,8 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
 .f4k-genre-chip { background: #26272c; border-color: transparent; padding: 9px 18px; font-size: 14px; color: #e8e8e8; }
 .f4k-genre-chip.active { background: #3d3e45; border-color: #55565e; color: #fff; }
 .movie-rows-wrap { max-width: none; padding: 0 64px 44px; }
+#movie-continue-home { padding: 4px 64px 0; }
+#movie-continue-home:empty { padding: 0; }
 .movie-row-head { margin: 28px 0 12px; }
 .movie-row-head h3 { font-size: 22px; }
 .movie-row-arrow { display: none !important; }
@@ -1538,6 +1540,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
     .movie-hero-btns { max-width: none; }
     .f4k-genres { padding: 16px 16px 4px; }
     .movie-rows-wrap { padding: 0 16px 28px; }
+    #movie-continue-home { padding: 4px 16px 0; }
     .movie-row-head { margin: 22px 0 10px; }
     .movie-row-head h3 { font-size: 19px; }
     .movie-row-next { display: none; }
@@ -1626,7 +1629,13 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
     #f4k.tv-mode #sidebar { background: transparent !important; border: none !important; box-shadow: none !important; margin: 4px 0 0; border-radius: 0; overflow: visible; }
     #f4k.tv-mode .tv-side-headrow { display: none; }
     #f4k.tv-mode #sidebar > div:first-child { border: none !important; background: transparent !important; padding: 8px 0 4px; }
-    #f4k.tv-mode #channel-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 10px; padding: 10px 0 16px; align-content: start; }
+    #f4k.tv-mode #tv-view { overflow-y: auto; }
+    #f4k.tv-mode .tv-layout { flex: none; height: auto; overflow: visible; }
+    #f4k.tv-mode #sidebar { flex: none; overflow: visible; }
+    #f4k.tv-mode #sidebar .flex-1.overflow-hidden { overflow: visible; }
+    #f4k.tv-mode #channel-list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 8px; padding: 10px 0 16px; align-content: start; overflow: visible; height: auto; }
+    #f4k.tv-mode .channel-item .ch-logo { padding: 5px; border-radius: 10px; }
+    #f4k.tv-mode .channel-item .ch-meta h3 { font-size: 11.5px; }
     #f4k.tv-mode .channel-item { flex-direction: column; align-items: stretch; gap: 6px; padding: 0; border-radius: 12px; background: transparent !important; }
     #f4k.tv-mode .channel-item .ch-logo { width: 100%; aspect-ratio: 16/10; background: #26272c; border: 1px solid #33333c; border-radius: 12px; position: relative; padding: 8px; }
     #f4k.tv-mode .channel-item .ch-num { display: block; position: absolute; top: 5px; left: 7px; font-size: 11px; font-weight: 800; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.8); z-index: 2; }
