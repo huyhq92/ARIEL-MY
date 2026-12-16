@@ -2217,7 +2217,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
         <p id="movie-list-sub" class="f4k-list-sub hidden"></p>
         <div id="movie-list-searchbar" class="f4k-search-bar hidden" style="margin-top:16px">
             <i data-lucide="search"></i>
-            <input type="text" id="movie-list-search-input" placeholder="Tìm phim, diễn viên..." autocomplete="off" onkeydown="if(event.key==='Enter') submitListSearch()" oninput="listSearchTyping()">
+            <input type="text" id="movie-list-search-input" placeholder="Tìm phim, diễn viên..." autocomplete="off" onkeydown="if(event.key==='Enter'){hideListSuggest();submitListSearch()}" oninput="listSearchTyping()">
             <div id="movie-list-suggest" class="f4k-suggest hidden"></div>
         </div>
         <div class="f4k-list-filters" id="movie-list-filters"></div>
@@ -5753,7 +5753,6 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             if (window.lucide) lucide.createIcons();
         }
         function submitListSearch() {
-            hideListSuggest();
             const inp = document.getElementById('movie-list-search-input');
             const kw = (inp && inp.value || '').trim();
             listState.kw = kw;
