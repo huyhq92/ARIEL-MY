@@ -676,8 +676,14 @@ body {
         }
         #main-player.movie-watch-player .player-float-controls,
         #main-player.movie-watch-player #player-overlay,
-        #main-player.movie-watch-player #loading-overlay {
+        #main-player.movie-watch-player #loading-overlay,
+        #main-player.movie-watch-player #audio-visualizer,
+        #main-player.movie-watch-player #epg-panel,
+        #main-player.movie-watch-player #epg-toggle-btn {
             display: none !important;
+        }
+        #main-player.movie-watch-player video::-webkit-media-text-track-container {
+            transform: translateY(-48px);
         }
 .f4k-watch-topbar {
             display: flex;
@@ -1042,8 +1048,8 @@ body {
 .f4k-options {
             position: absolute;
             inset: 0;
-            background: rgba(0, 0, 0, 0.9);
-            z-index: 5;
+            background: rgba(0, 0, 0, 0.97);
+            z-index: 10;
             display: flex;
             flex-direction: column;
         }
@@ -4968,7 +4974,9 @@ html, body { margin: 0; padding: 0; background: #000; color: #ededed; }
             if (metaEl) {
                 const countries = (m.country || []).map(function (c) { return c.name; }).join(', ');
                 const parts = [m.year, m.episode_current, countries].filter(Boolean).map(esc);
-                const rating = (m.tmdb && m.tmdb.vote_average) ? '<span class="star">★ ' + esc(String(m.tmdb.vote_average)) + '</span>' : '';
+                let va = (m.tmdb && m.tmdb.vote_average) || 0;
+                if (!va && movieCardCache[m.slug] && movieCardCache[m.slug].tmdb) va = movieCardCache[m.slug].tmdb.vote_average || 0;
+                const rating = va ? '<span class="star">★ ' + esc(String(va)) + '</span>' : '';
                 metaEl.innerHTML = parts.join(' · ') + (rating ? (parts.length ? ' · ' : '') + rating : '');
             }
             const pillsEl = document.getElementById('movie-watch-pills');
@@ -4976,7 +4984,8 @@ html, body { margin: 0; padding: 0; background: #000; color: #ededed; }
                 const pills = [];
                 if (m.quality) pills.push('<span class="f4k-pill">' + esc(m.quality) + '</span>');
                 if (m.lang) pills.push('<span class="f4k-pill">' + esc(m.lang) + '</span>');
-                pills.push('<span class="f4k-pill solid">' + (m.type === 'series' ? 'PHIM BỘ' : 'PHIM LẺ') + '</span>');
+                const isSeries = movieDetail.episodes.length > 1 || parseInt(m.episode_total, 10) > 1 || m.type === 'series' || m.type === 'tvshows';
+                pills.push('<span class="f4k-pill solid">' + (isSeries ? 'PHIM BỘ' : 'PHIM LẺ') + '</span>');
                 pillsEl.innerHTML = pills.join('');
             }
             const epCodeEl = document.getElementById('movie-watch-epcode');
