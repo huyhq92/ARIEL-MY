@@ -2017,9 +2017,9 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
 .mv-bar-st.listening { color: #ff5a5a; }
 .mv-playbtn { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 56px; height: 56px; border: none; border-radius: 50%; background: rgba(0,0,0,.45); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; opacity: 0; transition: opacity .15s; z-index: 3; }
 .mv-playbtn svg { width: 26px; height: 26px; }
-.mv-slot:hover .mv-playbtn, .mv-slot.paused .mv-playbtn { opacity: 1; }
+.mv-slot.filled .mv-playbtn, .mv-slot:hover .mv-playbtn, .mv-slot.paused .mv-playbtn { opacity: 1; }
 .mv-ctrls { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 4px; padding: 22px 10px 8px; background: linear-gradient(transparent, rgba(0,0,0,.75)); opacity: 0; transition: opacity .15s; z-index: 3; }
-.mv-slot:hover .mv-ctrls { opacity: 1; }
+.mv-slot.filled .mv-ctrls, .mv-slot:hover .mv-ctrls { opacity: 1; }
 .mv-live-badge { background: var(--f4k-red); color: #fff; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 5px; letter-spacing: .4px; }
 .mv-ctrls-right { margin-left: auto; display: flex; gap: 2px; }
 .mv-ctrls button { width: 32px; height: 32px; border: none; background: none; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 8px; }
@@ -6478,9 +6478,12 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
         function mvRemove(i) {
             mvDestroy(i);
             mvSlots[i] = null;
-            if (mvActive === i) { const f = mvSlots.findIndex(Boolean); mvActive = f >= 0 ? f : 0; }
             mvSave();
             mvRender();
+            if (mvActive === i) {
+                const f = mvSlots.findIndex(Boolean);
+                if (f >= 0) mvSetActive(f);
+            }
             mvPlayAll();
         }
         function mvAddChannel() {
