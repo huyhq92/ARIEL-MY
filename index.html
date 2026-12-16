@@ -4649,12 +4649,14 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 const channelUa = (channel.props && (channel.props['http-user-agent'] || channel.props['user-agent'])) || '';
                 // Kenh co yeu cau ten trinh duyet rieng thi trinh duyet khong gui truc tiep duoc,
                 // di thang duong vong ngay tu dau cho nhanh, khoi cho thu truc tiep bi chan
-                if (channelUa) dashProxyIdx = 0;
+                if (channelUa || resolvedUrl.indexOf('vietmitv.id.vn') !== -1) dashProxyIdx = 0; // di thang duong vong rieng cho nhanh
                 try {
                     shakaInstance.getNetworkingEngine().registerRequestFilter((type, request) => {
                         if (dashProxyIdx >= 0) {
                             const px = DASH_PROXIES[dashProxyIdx];
                             request.uris = request.uris.map(u => {
+                                // Dia chi da di qua duong vong roi thi giu nguyen, tranh boc vong hai lan
+                                if (u.indexOf('duongvong.huyhq-mobi.workers.dev/?') !== -1 || DASH_PROXIES.some(p => u.indexOf(p) === 0)) return u;
                                 // Dia chi da di qua duong vong roi thi giu nguyen, tranh boc hai lop khi thu lai
                                 try { if (new URL(u).hostname === new URL(px).hostname) return u; } catch (e) { /* bo qua */ }
                                 if (channelUa && px.indexOf('duongvong.huyhq-mobi.workers.dev') !== -1) {
@@ -4769,7 +4771,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             // --- Case 2: HLS / M3U8 (Using Hls.js) ---
             else if (typeof Hls !== 'undefined' && Hls.isSupported() && !isMPD) {
                 const HLS_PROXIES = ['https://duongvong.huyhq-mobi.workers.dev/?', 'https://duongvong.huyhq-mobi.workers.dev/?', 'https://corsproxy.site/?', 'https://api.codetabs.com/v1/proxy?quest=', 'https://api.allorigins.win/raw?url='];
-                const hlsProxyStart = (typeof window.__hlsProxyNext === 'number') ? window.__hlsProxyNext : -1;
+                const hlsProxyStart = (typeof window.__hlsProxyNext === 'number') ? window.__hlsProxyNext : ((resolvedUrl.indexOf('vietmitv.id.vn') !== -1) ? 0 : -1); // vietmitv di thang duong vong rieng
                 window.__hlsProxyNext = undefined;
                 hlsInstance = new Hls({
                     xhrSetup: (xhr, u) => {
