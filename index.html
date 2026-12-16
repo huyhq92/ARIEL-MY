@@ -1648,6 +1648,12 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
 #f4k.tv-mode .fill-indigo-500 { fill: #ff304f !important; }
 #f4k.tv-mode .channel-item:hover { border-color: rgba(255,48,79,.35); }
 #f4k.tv-mode .channel-item.active { background: rgba(255,48,79,.14) !important; box-shadow: none; }
+#f4k.tv-mode .category-tab { font-size: 13px; padding: 8px 16px; border-radius: 999px; text-transform: none; letter-spacing: 0; }
+#f4k.tv-mode .category-tab.active { background: #ff304f !important; color: #fff !important; border-color: #ff304f !important; }
+.f4k-opt-row { padding: 12px 18px; }
+@media (max-width: 640px) and (orientation: portrait) {
+    .f4k-options { position: fixed; left: 0; right: 0; bottom: 0; top: auto; height: 60dvh; border-radius: 18px 18px 0 0; z-index: 80; }
+}
 @media (max-width: 640px) {
     .movie-card { width: 128px; }
     .movie-top10-item { padding-left: 32px; }
@@ -4406,7 +4412,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             const d = (j && j.data) || j || {};
             const items = Array.isArray(d.items) ? d.items : [];
             const pg = (d.params && d.params.pagination) || d.pagination || {};
-            return { items: items, totalPages: pg.totalPages || 1 };
+            return { items: items, totalPages: pg.totalPages || 1, totalItems: pg.totalItems || pg.total_items || items.length };
         }
 
         function movieList(type, page) {
@@ -5118,7 +5124,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 + '<div class="f4k-detail-body">'
                 + '<div class="f4k-detail-actions">' + primaryBtn
                 + '<button id="movie-fav-btn" class="f4k-detail-iconbtn" onclick="toggleMovieFav(\'' + esc(m.slug) + '\')" title="Lưu vào danh sách"><i data-lucide="heart"></i><span class="btn-label">Lưu vào danh sách</span></button>'
-                + '<button class="f4k-detail-iconbtn" onclick="shareMovieDetail()" title="Chia sẻ"><i data-lucide="share-2"></i><span class="btn-label">Chia sẻ</span></button>'
+                + '<button class="f4k-detail-iconbtn" onclick="shareMovieDetail()" title="Chia sẻ"><i data-lucide="share"></i><span class="btn-label">Chia sẻ</span></button>'
                 + '</div>'
                 + resumeHtml
                 + '<p class="f4k-open-app"><i data-lucide="smartphone"></i> Mở bằng ứng dụng</p>'
