@@ -1861,7 +1861,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             <i data-lucide="search" class="w-4 h-4 text-muted shrink-0"></i>
             <input type="text" id="movie-search-input" placeholder="Tìm phim, diễn viên..." onkeydown="if(event.key==='Enter') searchMovies()">
         </div>
-        <button class="f4k-avatar f4k-avatar-btn" title="Tài khoản" onclick="showMovieAccount()">Tài khoản</button>
+        <button class="f4k-avatar f4k-avatar-btn" title="Tài khoản" onclick="showMovieAccount()">HM</button>
         <button class="f4k-search-icon" onclick="showMovieSearch()" aria-label="Tìm kiếm"><i data-lucide="search"></i></button>
     </header>
 
@@ -2002,8 +2002,8 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             <div class="f4k-tv-head">
                 <h2 class="f4k-tv-title">Truyền hình</h2>
                 <div class="f4k-tv-cards">
-                    <button class="f4k-tv-card" onclick="tvFocusChannels()"><span class="f4k-tv-card-ic"><i data-lucide="list-video"></i></span>IPTV của tôi</button>
-                    <button class="f4k-tv-card" onclick="openAddDialog()"><span class="f4k-tv-card-ic"><i data-lucide="layout-grid"></i></span>Thêm nguồn phát</button>
+                    <button class="f4k-tv-card" onclick="showIptvPage()"><span class="f4k-tv-card-ic"><i data-lucide="list-video"></i></span><span class="f4k-tv-card-txt"><span class="f4k-tv-card-name">IPTV của tôi</span><span class="f4k-tv-card-sub">Danh sách của bạn</span></span></button>
+                    <button class="f4k-tv-card" onclick="showMultiview()"><span class="f4k-tv-card-ic"><i data-lucide="layout-grid"></i></span><span class="f4k-tv-card-txt"><span class="f4k-tv-card-name">Xem nhiều kênh</span><span class="f4k-tv-card-sub">Tối đa 4 kênh</span></span></button>
                 </div>
             </div>
             <div class="tv-layout flex flex-col landscape:flex-row h-full w-full gap-3 overflow-hidden box-border p-3">
@@ -2139,15 +2139,17 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                     <!-- Dieu khien kieu film4k (chi hien o trang xem phim) -->
                     <div id="f4k-controls" class="f4k-controls hidden">
                         <div class="f4k-watermark">H&amp;M <span>Player</span></div>
+                        <div class="f4k-player-title" id="f4k-player-title"></div>
                         <button class="f4k-pip-btn" onclick="f4kPip()" title="Thu nhỏ trình phát"><i data-lucide="picture-in-picture-2"></i></button>
                         <div class="f4k-fs-head"><button onclick="f4kFsBack()" title="Quay lại"><i data-lucide="chevron-left"></i></button><span id="f4k-fs-title"></span></div>
                         <div class="f4k-subs" id="f4k-subs"></div>
                         <div class="f4k-icon-row">
-                            <button class="f4k-bar-btn" onclick="f4kOpenOptionsView('quality')" title="Chất lượng"><i data-lucide="sliders-horizontal"></i></button>
-                            <button class="f4k-bar-btn" onclick="f4kOpenOptionsView('audio')" title="Âm thanh"><i data-lucide="music"></i></button>
-                            <button class="f4k-bar-btn" onclick="f4kOpenOptionsView('subs')" title="Phụ đề"><i data-lucide="captions"></i></button>
-                            <button class="f4k-bar-btn" onclick="f4kOpenOptionsView('speed')" title="Tốc độ"><i data-lucide="gauge"></i></button>
-                            <button class="f4k-bar-btn" onclick="f4kOpenOptionsView('aspect')" title="Khung hình"><i data-lucide="proportions"></i></button>
+                            <span class="f4k-vol-wrap"><button class="f4k-bar-btn" id="f4k-vol-btn" onclick="f4kToggleMute()" title="Âm lượng"><i data-lucide="volume-2"></i></button><input id="f4k-vol-range" class="f4k-vol-range" type="range" min="0" max="1" step="0.05" value="1" oninput="f4kSetVolume(this.value)" title="Mức âm lượng"></span>
+                            <button class="f4k-pill-btn" onclick="f4kOpenOptionsView('quality')" title="Chất lượng"><i data-lucide="sliders-horizontal"></i><span>Chất lượng</span></button>
+                            <button class="f4k-pill-btn" onclick="f4kOpenOptionsView('audio')" title="Âm thanh"><i data-lucide="music"></i><span>Âm thanh</span></button>
+                            <button class="f4k-pill-btn" onclick="f4kOpenOptionsView('subs')" title="Phụ đề"><i data-lucide="captions"></i><span>Phụ đề</span></button>
+                            <button class="f4k-pill-btn" onclick="f4kOpenOptionsView('speed')" title="Tốc độ"><i data-lucide="gauge"></i><span>Tốc độ</span></button>
+                            <button class="f4k-pill-btn" onclick="f4kOpenOptionsView('aspect')" title="Khung hình"><i data-lucide="proportions"></i><span>Khung hình</span></button>
                             <button class="f4k-bar-btn" onclick="f4kOpenOptions()" title="Tuỳ chọn phát"><i data-lucide="more-horizontal"></i></button>
                             <button class="f4k-bar-btn" onclick="f4kPip()" title="Thu nhỏ"><i data-lucide="picture-in-picture-2"></i></button>
                             <button class="f4k-bar-btn" onclick="toggleFullscreen()" title="Toàn màn hình"><i data-lucide="maximize"></i></button>
@@ -2177,23 +2179,19 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                                 <div id="f4k-progress-tip" class="f4k-progress-tip hidden">0:00</div>
                             </div>
                             <span id="f4k-time-left" class="f4k-time">-0:00</span>
-                            <span class="f4k-vol-wrap"><button class="f4k-bar-btn" id="f4k-vol-btn" onclick="f4kToggleMute()" title="Âm lượng"><i data-lucide="volume-2"></i></button><input id="f4k-vol-range" class="f4k-vol-range" type="range" min="0" max="1" step="0.05" value="1" oninput="f4kSetVolume(this.value)" title="Mức âm lượng"></span>
-                            <button class="f4k-bar-btn f4k-wide-only f4k-dup-wide" onclick="f4kOpenOptionsView('quality')" title="Chất lượng"><i data-lucide="sliders-horizontal"></i></button>
-                            <button class="f4k-bar-btn f4k-wide-only f4k-dup-wide" onclick="f4kOpenOptionsView('audio')" title="Âm thanh"><i data-lucide="music"></i></button>
-                            <button class="f4k-bar-btn f4k-wide-only f4k-dup-wide" onclick="f4kOpenOptionsView('subs')" title="Phụ đề"><i data-lucide="captions"></i></button>
-                            <button class="f4k-bar-btn f4k-wide-only f4k-dup-wide" onclick="f4kOpenOptionsView('speed')" title="Tốc độ"><i data-lucide="gauge"></i></button>
-                            <button class="f4k-bar-btn f4k-wide-only f4k-dup-wide" onclick="f4kPip()" title="Thu nhỏ"><i data-lucide="picture-in-picture-2"></i></button>
-                            <button class="f4k-bar-btn f4k-dup-wide" onclick="f4kOpenOptions()" title="Tuỳ chọn phát"><i data-lucide="more-horizontal"></i></button>
-                            <button class="f4k-bar-btn f4k-dup-wide" onclick="toggleFullscreen()" title="Toàn màn hình"><i data-lucide="maximize"></i></button>
+                            <button class="f4k-bar-btn f4k-mob-btn" onclick="f4kOpenOptions()" title="Tuỳ chọn phát"><i data-lucide="more-horizontal"></i></button>
+                            <button class="f4k-bar-btn f4k-mob-btn" onclick="toggleFullscreen()" title="Toàn màn hình"><i data-lucide="maximize"></i></button>
                         </div>
                         <div id="f4k-seek-flash" class="f4k-seek-flash hidden"></div>
-                        <div id="f4k-options" class="f4k-options hidden">
+                        <div id="f4k-options" class="f4k-options hidden" onclick="if(event.target===this) f4kCloseOptions()">
+                            <div class="f4k-options-card">
                             <div class="f4k-options-head">
                                 <button id="f4k-options-back" class="f4k-options-back hidden" onclick="f4kOptionsBack()"><i data-lucide="chevron-left"></i></button>
                                 <h3 id="f4k-options-title">Tuỳ chọn phát</h3>
                                 <button class="f4k-options-close" onclick="f4kCloseOptions()"><i data-lucide="x"></i></button>
                             </div>
                             <div id="f4k-options-body"></div>
+                            </div>
                         </div>
                     </div>
 
@@ -2267,7 +2265,51 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             </div>
                 </div>
             </div>
-<div id="add-dialog"
+<div id="multiview-view" style="display:none">
+            <div class="iptv-head">
+                <button class="f4k-back-btn" onclick="backFromMultiview()" title="Quay lại"><i data-lucide="chevron-left"></i></button>
+                <div class="iptv-head-txt">
+                    <h2 class="iptv-title">Xem nhiều kênh</h2>
+                    <p class="iptv-sub" id="mv-count">0/4 kênh</p>
+                </div>
+                <button class="mv-icon-btn" onclick="mvToggleLayout()" title="Đổi bố cục"><i data-lucide="layout-grid"></i></button>
+                <button class="mv-icon-btn" onclick="mvFullscreen()" title="Toàn màn hình"><i data-lucide="maximize"></i></button>
+                <button class="iptv-add-btn" onclick="mvAddChannel()"><i data-lucide="plus"></i> Thêm kênh</button>
+            </div>
+            <div class="mv-grid" id="mv-grid"></div>
+            <p class="mv-note">Chạm vào một ô để nghe âm thanh của ô đó.</p>
+        </div>
+
+        <div id="mv-picker" class="mv-picker hidden">
+            <div class="mv-picker-card">
+                <div class="mv-picker-head">
+                    <h3 id="mv-picker-title">Chọn kênh cho ô 1</h3>
+                    <button class="f4k-options-close" onclick="mvClosePicker()"><i data-lucide="x"></i></button>
+                </div>
+                <div class="mv-picker-tabs">
+                    <button class="mv-tab active" data-mvtab="tv" onclick="mvSetTab('tv')">Truyền hình</button>
+                    <button class="mv-tab" data-mvtab="events" onclick="mvSetTab('events')">Sự kiện</button>
+                    <button class="mv-tab" data-mvtab="iptv" onclick="mvSetTab('iptv')">IPTV</button>
+                </div>
+                <div class="mv-picker-search"><i data-lucide="search"></i><input id="mv-search" type="text" placeholder="Tìm kiếm kênh..." oninput="mvRenderPicker()"></div>
+                <div class="mv-picker-cats" id="mv-cats"></div>
+                <div class="mv-picker-body" id="mv-picker-body"></div>
+            </div>
+        </div>
+
+        <div id="iptv-view" style="display:none">
+            <div class="iptv-head">
+                <button class="f4k-back-btn" onclick="backFromIptv()" title="Quay lại"><i data-lucide="chevron-left"></i></button>
+                <div class="iptv-head-txt">
+                    <h2 class="iptv-title">IPTV của tôi</h2>
+                    <p class="iptv-sub">Danh sách kênh của Thầy, lưu ngay trên máy này</p>
+                </div>
+                <button class="iptv-add-btn" onclick="openAddDialog()"><i data-lucide="plus"></i> Thêm danh sách</button>
+            </div>
+            <div id="iptv-body"></div>
+        </div>
+
+        <div id="add-dialog"
         class="absolute inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-300">
         <div class="bg-[#111111] border border-white/10 rounded-2xl p-5 w-full max-w-sm flex flex-col gap-4 shadow-2xl transform scale-95 transition-transform duration-300"
             id="add-dialog-content">
@@ -2275,7 +2317,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             <div class="flex items-center justify-between border-b border-white/5 pb-3">
                 <h2 class="text-white font-semibold text-sm flex items-center gap-2">
                     <i data-lucide="list-plus" class="w-4 h-4 text-indigo-400"></i>
-                    Thêm Nguồn Phát
+                    Thêm danh sách IPTV
                 </h2>
                 <button onclick="closeAddDialog()"
                     class="text-[#888888] hover:text-white transition-colors p-1 rounded-md hover:bg-white/5">
@@ -3049,6 +3091,9 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             renderCategoryTabs();
             filterChannels();
             showToast(`Đã tải thành công ${allChannels.length} kênh.`);
+            iptvSavePending(channels.length);
+            const ivEl = document.getElementById('iptv-view');
+            if (ivEl && ivEl.style.display !== 'none') backFromIptv();
         }
 
         // Tải File Local
@@ -3059,6 +3104,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             reader.onload = async function (e) {
                 try {
                     const content = e.target.result;
+                    iptvPending = { name: file.name.replace(/\.(m3u8?|json)$/i, ''), kind: 'file', content: content };
                     if (file.name.toLowerCase().endsWith('.json')) processData(parseJSON(JSON.parse(content)));
                     else processData(parseM3U(await maybeDecryptPlaylist(content)));
                 } catch (error) { showToast('Lỗi đọc dữ liệu.', 'error'); }
@@ -3105,6 +3151,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             }
 
             showToast('Đang kết nối URL...', 'success');
+            iptvPending = { name: urlInput.indexOf('tinyurl.com/tvhm102') >= 0 ? 'Xem Cơ Bản' : iptvNameFromUrl(urlInput), kind: 'url', url: urlInput };
             let text = '';
 
             // Link rút gọn của chủ kênh: tinyurl chặn CORS ở bước chuyển hướng
@@ -3383,19 +3430,20 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             if (!fsElement) {
                 const fsTarget = document.getElementById('main-player') || videoContainer;
                 const reqFS = fsTarget.requestFullscreen || fsTarget.webkitRequestFullscreen || fsTarget.mozRequestFullScreen || fsTarget.msRequestFullscreen;
+                const lockLandscape = () => { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} };
+                const fsFallback = () => {
+                    if (videoPlayer.webkitEnterFullscreen) { try { videoPlayer.webkitEnterFullscreen(); return; } catch (e) {} }
+                    const vReq = videoPlayer.requestFullscreen || videoPlayer.webkitRequestFullscreen;
+                    if (vReq) { try { const vp = vReq.call(videoPlayer); if (vp) vp.then(lockLandscape).catch(() => showToast('Trình duyệt không cho mở toàn màn hình.', 'error')); return; } catch (e) {} }
+                    const docReqFS = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen || document.documentElement.mozRequestFullScreen || document.documentElement.msRequestFullscreen;
+                    if (docReqFS) { try { const dp = docReqFS.call(document.documentElement); if (dp) dp.then(lockLandscape).catch(() => showToast('Trình duyệt không cho mở toàn màn hình.', 'error')); return; } catch (e) {} }
+                    showToast('Trình duyệt không cho mở toàn màn hình.', 'error');
+                };
                 if (reqFS) {
                     try {
                         const promise = reqFS.call(fsTarget);
-                        if (promise) {
-                            promise.catch(() => {
-                                const docReqFS = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen || document.documentElement.mozRequestFullScreen || document.documentElement.msRequestFullscreen;
-                                if (docReqFS) docReqFS.call(document.documentElement);
-                            });
-                        }
-                    } catch (e) {
-                        const docReqFS = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen || document.documentElement.mozRequestFullScreen || document.documentElement.msRequestFullscreen;
-                        if (docReqFS) docReqFS.call(document.documentElement);
-                    }
+                        if (promise) promise.then(lockLandscape).catch(fsFallback);
+                    } catch (e) { fsFallback(); }
                 } else if (videoPlayer.webkitEnterFullscreen) {
                     // Fallback for iOS Safari which only supports fullscreen on the video element itself
                     videoPlayer.webkitEnterFullscreen();
@@ -4703,6 +4751,15 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 showToast('Đã sao chép địa chỉ phim.', 'success');
             } catch (e) { showToast('Không sao chép được, địa chỉ phim: ' + text, 'error'); }
         }
+        function downloadMovieLink() {
+            if (!movieDetail || !movieDetail.episodes.length) { showToast('Phim này chưa có tập để tải.', 'error'); return; }
+            const idx = (movieCurrentEpIndex >= 0 && movieCurrentEpIndex < movieDetail.episodes.length) ? movieCurrentEpIndex : 0;
+            const url = movieDetail.episodes[idx].url;
+            const done = function () { showToast('Đã sao chép địa chỉ tập phim — dán vào trình tải để tải về nhé.', 'success'); };
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done).catch(function () { window.open(url, '_blank'); });
+            else window.open(url, '_blank');
+        }
+
         function shareMovieDetail() {
             if (!movieDetail) return;
             const url = movieDetailUrl(movieDetail.movie.slug);
@@ -4722,6 +4779,21 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             if (type === 'tvshows') return 'tv-shows';
             return 'phim-moi-cap-nhat';
         }
+        function movieRelatedCardHTML(m) {
+            movieCardCache[m.slug] = m;
+            const img = movieImg(m.thumb_url || m.poster_url);
+            const q = movieQualityLabel(m.quality);
+            const lb = movieLangBadge(m);
+            return '<button class="f4k-related-card" onclick="openMovieDetail(\'' + esc(m.slug) + '\')">'
+                + '<span class="f4k-related-thumb">' + (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '')
+                + (q ? '<span class="f4k-related-badge tl">' + esc(q) + '</span>' : '')
+                + (lb ? '<span class="f4k-related-badge tr">' + esc(lb) + '</span>' : '')
+                + '</span>'
+                + '<span class="f4k-related-name">' + esc(m.name || '') + '</span>'
+                + '<span class="f4k-related-year">' + esc(String(m.year || '')) + '</span>'
+                + '</button>';
+        }
+
         async function loadMovieRelated(m) {
             const box = document.getElementById('movie-related');
             if (!box || !m) return;
@@ -4742,7 +4814,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 } catch (e) { related = []; }
             }
             if (!related.length) { box.innerHTML = ''; return; }
-            box.innerHTML = movieRowHTML('Có thể bạn thích', related, movieTypeToList(m.type), 'Có thể bạn thích', 'related', 'list', false);
+            box.innerHTML = '<h3 class="f4k-related-title">Có thể bạn thích</h3><div class="f4k-related-row">' + related.map(movieRelatedCardHTML).join('') + '</div>';
             if (window.lucide) lucide.createIcons();
         }
 
@@ -5179,15 +5251,11 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             }).join('');
             const audioTxt = /thuyet minh|thuyết minh/i.test(m.lang || '') ? 'Tiếng Việt' : 'Tiếng gốc';
             const subTxt = /vietsub|phu de|phụ đề/i.test(m.lang || '') ? 'Tiếng Việt' : (m.lang || '');
+            const audioSubLine = 'Âm thanh: ' + audioTxt + (subTxt ? ' · Phụ đề: ' + subTxt : '');
             const infoRows = [];
             if (countries) infoRows.push(['Quốc gia', esc(countries)]);
-            infoRows.push(['Âm thanh', esc(audioTxt)]);
-            if (subTxt) infoRows.push(['Phụ đề', esc(subTxt)]);
             if (rating) infoRows.push(['Đánh giá', '<span class="star">★' + esc(String(rating)) + '</span>' + (voteCount ? ' · ' + formatCount(voteCount) + ' lượt' : '')]);
             if (m.view) infoRows.push(['Lượt xem', formatCount(m.view)]);
-            if (m.time && /\d/.test(m.time)) infoRows.push(['Thời lượng', esc(m.time)]);
-            if (directors && directors !== 'Đang cập nhật') infoRows.push(['Đạo diễn', esc(directors)]);
-            if (actors) infoRows.push(['Diễn viên', esc(actors)]);
             let epsHtml = '';
             if (d.episodes.length > 1) {
                 const season = (m.tmdb && m.tmdb.season) || 1;
@@ -5203,27 +5271,34 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                     }).join('') + '</div>';
             }
             document.getElementById('movie-detail').innerHTML =
-                '<div class="f4k-detail-hero">'
+                '<div class="f4k-detail-top">'
+                + '<div class="f4k-detail-hero">'
                 + (thumb ? '<img src="' + esc(thumb) + '" alt="" onerror="this.style.display=\'none\'">' : '')
                 + '<div class="f4k-detail-shade"></div>'
                 + '<button class="f4k-detail-back" onclick="backToMovieHome()" title="Quay lại"><i data-lucide="chevron-left"></i></button>'
+                + '</div>'
                 + '<div class="f4k-detail-head">'
                 + '<div class="f4k-detail-poster">' + (poster ? '<img src="' + esc(poster) + '" alt="" onerror="this.style.display=\'none\'">' : '') + '</div>'
-                + '<div style="min-width:0;flex:1">'
+                + '<div class="f4k-detail-right">'
                 + '<h2 class="f4k-detail-title">' + esc(m.name || '') + '</h2>'
                 + (m.origin_name ? '<p class="f4k-detail-origin">' + esc(m.origin_name) + '</p>' : '')
                 + (meta ? '<p class="f4k-detail-meta">' + meta + '</p>' : '')
                 + '<div class="f4k-pills">' + (q ? '<span class="f4k-pill">' + esc(q) + '</span>' : '') + (langB ? '<span class="f4k-pill">' + esc(langB) + '</span>' : '') + (epPill ? '<span class="f4k-pill">' + esc(epPill) + '</span>' : '') + '<span class="f4k-pill solid">' + movieTypeLabel(m, d.episodes.length) + '</span></div>'
-                + '</div></div></div>'
-                + '<div class="f4k-detail-body">'
+                + '<p class="f4k-detail-audiosub">' + esc(audioSubLine) + '</p>'
+                + '</div>'
+                + '<div class="f4k-detail-mid">'
+                + (content ? '<p class="f4k-detail-desc clamp" id="movie-detail-desc">' + esc(content) + '</p><button class="f4k-xem-them" id="movie-desc-toggle" onclick="toggleMovieDesc()">Xem thêm</button>' : '')
                 + '<div class="f4k-detail-actions">' + primaryBtn
                 + '<button id="movie-fav-btn" class="f4k-detail-iconbtn" onclick="toggleMovieFav(\'' + esc(m.slug) + '\')" title="Lưu vào danh sách"><i data-lucide="heart"></i><span class="btn-label">Lưu vào danh sách</span></button>'
                 + '<button class="f4k-detail-iconbtn" onclick="shareMovieDetail()" title="Chia sẻ"><i data-lucide="share"></i><span class="btn-label">Chia sẻ</span></button>'
+                + '<button class="f4k-detail-iconbtn f4k-dl-btn" onclick="downloadMovieLink()" title="Tải phim"><i data-lucide="download"></i><span class="btn-label">Tải phim</span></button>'
                 + '</div>'
                 + resumeHtml
                 + '<p class="f4k-open-app"><i data-lucide="smartphone"></i> Mở bằng ứng dụng</p>'
+                + '</div>'
+                + '</div></div>'
+                + '<div class="f4k-detail-body">'
                 + (genreChips ? '<div class="f4k-detail-genres">' + genreChips + '</div>' : '')
-                + (content ? '<p class="f4k-detail-desc clamp" id="movie-detail-desc">' + esc(content) + '</p><button class="f4k-xem-them" id="movie-desc-toggle" onclick="toggleMovieDesc()">Xem thêm</button>' : '')
                 + '<div class="f4k-info-table">' + infoRows.map(function (r) { return '<div class="f4k-info-row"><span class="k">' + r[0] + '</span><span class="v">' + r[1] + '</span></div>'; }).join('') + '</div>'
                 + epsHtml
                 + '<div id="movie-related" class="mt-2"></div>'
@@ -5403,6 +5478,9 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 const epgBtn = document.getElementById('epg-toggle-btn');
                 if (epgBtn) epgBtn.classList.add('hidden');
                 if (tvView) tvView.style.display = 'none';
+                const ivHide = document.getElementById('iptv-view'); if (ivHide) ivHide.style.display = 'none';
+                const mvHide = document.getElementById('multiview-view'); if (mvHide) mvHide.style.display = 'none';
+                mvStopAll();
                 if (movieView) movieView.style.display = '';
                 setMovieNavActive('home');
                 renderMovieHome();
@@ -5417,6 +5495,8 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 currentPlayingIsMovie = false;
                 updateMovieNowBar();
                 if (movieView) movieView.style.display = 'none';
+                const ivHide2 = document.getElementById('iptv-view'); if (ivHide2) ivHide2.style.display = 'none';
+                const mvHide2 = document.getElementById('multiview-view'); if (mvHide2) mvHide2.style.display = 'none';
                 if (tvView) tvView.style.display = '';
                 setMovieNavActive('tv');
                 tvSportsOnly = false;
@@ -5436,6 +5516,297 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             const list = document.getElementById('channel-list');
             if (list) list.scrollIntoView({ behavior: 'smooth', block: 'start' });
             if (si) setTimeout(function () { si.focus(); }, 250);
+        }
+
+        // ---------- IPTV của tôi: danh sách kênh Thầy tự thêm, lưu trên máy này ----------
+        const IPTV_LISTS_KEY = 'hm_iptv_lists';
+        let iptvPending = null;
+        let iptvCurrentId = null;
+        function iptvGetLists() { try { const a = JSON.parse(localStorage.getItem(IPTV_LISTS_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+        function iptvSetLists(a) { try { localStorage.setItem(IPTV_LISTS_KEY, JSON.stringify(a)); } catch (e) { showToast('Máy không còn chỗ lưu danh sách.', 'error'); } }
+        function iptvNameFromUrl(u) { try { const p = new URL(u); const seg = p.pathname.split('/').filter(Boolean).pop(); return seg ? decodeURIComponent(seg).replace(/\.(m3u8?|json)$/i, '') : p.hostname; } catch (e) { return 'Danh sách từ liên kết'; } }
+        function iptvSavePending(count) {
+            if (!iptvPending) return;
+            const lists = iptvGetLists();
+            const key = iptvPending.kind === 'url' ? iptvPending.url : iptvPending.name;
+            const idx = lists.findIndex(function (l) { return (l.kind === 'url' ? l.url : l.name) === key; });
+            const entry = { id: idx >= 0 ? lists[idx].id : ('iptv' + Date.now()), name: iptvPending.name, kind: iptvPending.kind, url: iptvPending.url || '', content: iptvPending.content || '', count: count, addedAt: idx >= 0 ? lists[idx].addedAt : Date.now() };
+            if (idx >= 0) lists[idx] = entry; else lists.unshift(entry);
+            iptvCurrentId = entry.id;
+            iptvPending = null;
+            iptvSetLists(lists);
+        }
+        async function showIptvPage() {
+            if (currentMode !== 'tv') await switchMode('tv');
+            const tv = document.getElementById('tv-view'); if (tv) tv.style.display = 'none';
+            const mv = document.getElementById('multiview-view'); if (mv) mv.style.display = 'none';
+            mvStopAll();
+            const iv = document.getElementById('iptv-view'); if (iv) iv.style.display = '';
+            renderIptvPage();
+            if (window.lucide) lucide.createIcons();
+        }
+        function backFromIptv() {
+            const iv = document.getElementById('iptv-view'); if (iv) iv.style.display = 'none';
+            const tv = document.getElementById('tv-view'); if (tv) tv.style.display = '';
+        }
+        function renderIptvPage() {
+            const body = document.getElementById('iptv-body');
+            if (!body) return;
+            const lists = iptvGetLists();
+            if (!lists.length) {
+                body.innerHTML = '<div class="iptv-empty"><span class="iptv-empty-ic"><i data-lucide="list-plus"></i></span><h3>Chưa có danh sách IPTV</h3><p>Thêm danh sách M3U / M3U8 để xem các kênh của riêng Thầy.</p><button class="iptv-add-btn big" onclick="openAddDialog()">Thêm danh sách IPTV</button></div>';
+            } else {
+                body.innerHTML = '<div class="iptv-lists">' + lists.map(function (l) {
+                    const d = new Date(l.addedAt);
+                    const ds = d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear();
+                    return '<div class="iptv-list-card"><span class="f4k-tv-card-ic"><i data-lucide="list-video"></i></span>'
+                        + '<div class="iptv-list-txt"><div class="iptv-list-name">' + esc(l.name) + '</div>'
+                        + '<div class="iptv-list-sub">' + (l.count ? l.count + ' kênh · ' : '') + 'thêm ngày ' + ds + (l.id === iptvCurrentId ? ' · Đang mở' : '') + '</div></div>'
+                        + '<button class="iptv-open-btn" onclick="iptvLoadList(\'' + l.id + '\')">Mở danh sách</button>'
+                        + '<button class="iptv-del-btn" onclick="iptvDeleteList(\'' + l.id + '\')" title="Xoá danh sách"><i data-lucide="trash-2"></i></button></div>';
+                }).join('') + '</div>';
+            }
+            if (window.lucide) lucide.createIcons();
+        }
+        async function iptvLoadList(id) {
+            const l = iptvGetLists().find(function (x) { return x.id === id; });
+            if (!l) return;
+            iptvCurrentId = id;
+            backFromIptv();
+            if (l.kind === 'url') { iptvPending = { name: l.name, kind: 'url', url: l.url }; await loadFromUrl(l.url); }
+            else { iptvPending = { name: l.name, kind: 'file', content: l.content }; try { processData(parseM3U(await maybeDecryptPlaylist(l.content))); } catch (e) { showToast('Lỗi đọc danh sách.', 'error'); } }
+        }
+        function iptvDeleteList(id) {
+            iptvSetLists(iptvGetLists().filter(function (x) { return x.id !== id; }));
+            if (iptvCurrentId === id) iptvCurrentId = null;
+            renderIptvPage();
+            showToast('Đã xoá danh sách.', 'success');
+        }
+        async function iptvFetchChannels(l) {
+            if (l.kind === 'file') return parseM3U(await maybeDecryptPlaylist(l.content || ''));
+            let text = '';
+            try { const r = await fetch(l.url); text = await r.text(); } catch (e) { text = ''; }
+            if (!text || text.indexOf('#EXTM3U') < 0) {
+                try { const r2 = await fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(l.url)); text = await r2.text(); } catch (e) { text = ''; }
+            }
+            return text ? parseM3U(await maybeDecryptPlaylist(text)) : [];
+        }
+
+        // ---------- Xem nhiều kênh: tối đa 4 kênh cùng lúc ----------
+        const MV_KEY = 'hm_multiview';
+        let mvSlots = [null, null, null, null];
+        let mvHls = [null, null, null, null];
+        let mvShaka = [null, null, null, null];
+        let mvActive = 0;
+        let mvLayout = 'grid';
+        let mvPickSlot = 0;
+        let mvTab = 'tv';
+        let mvCat = 'Tất cả';
+        let mvPickList = [];
+        let mvIptvListId = null;
+        let mvIptvChannels = null;
+        function mvSave() { try { localStorage.setItem(MV_KEY, JSON.stringify(mvSlots)); } catch (e) { /* bo qua */ } }
+        function mvLoad() { try { const a = JSON.parse(localStorage.getItem(MV_KEY) || '[]'); mvSlots = [0, 1, 2, 3].map(function (i) { return a[i] || null; }); } catch (e) { mvSlots = [null, null, null, null]; } }
+        async function showMultiview() {
+            if (currentMode !== 'tv') await switchMode('tv');
+            const tv = document.getElementById('tv-view'); if (tv) tv.style.display = 'none';
+            const iv = document.getElementById('iptv-view'); if (iv) iv.style.display = 'none';
+            const mv = document.getElementById('multiview-view'); if (mv) mv.style.display = '';
+            mvLoad();
+            mvRender();
+            mvPlayAll();
+            if (window.lucide) lucide.createIcons();
+        }
+        function backFromMultiview() {
+            mvStopAll();
+            const mv = document.getElementById('multiview-view'); if (mv) mv.style.display = 'none';
+            const tv = document.getElementById('tv-view'); if (tv) tv.style.display = '';
+        }
+        function mvRender() {
+            const g = document.getElementById('mv-grid');
+            if (!g) return;
+            g.className = 'mv-grid' + (mvLayout === 'focus' ? ' focus' : '');
+            const n = mvSlots.filter(Boolean).length;
+            const c = document.getElementById('mv-count'); if (c) c.textContent = n + '/4 kênh';
+            g.innerHTML = mvSlots.map(function (ch, i) {
+                if (!ch) return '<button class="mv-slot empty" onclick="mvOpenPicker(' + i + ')"><span class="mv-plus"><i data-lucide="plus"></i></span><span class="mv-slot-txt">Thêm kênh</span><span class="mv-slot-sub">Ô ' + (i + 1) + '</span></button>';
+                return '<div class="mv-slot filled' + (i === mvActive ? ' active' : '') + '" onclick="mvSetActive(' + i + ')">'
+                    + '<video id="mv-video-' + i + '" playsinline' + (i === mvActive ? '' : ' muted') + '></video>'
+                    + '<span class="mv-slot-name">' + esc(ch.name) + '</span>'
+                    + '<span class="mv-slot-status" id="mv-status-' + i + '"></span>'
+                    + '<span class="mv-slot-btns"><button onclick="event.stopPropagation();mvOpenPicker(' + i + ')" title="Đổi kênh"><i data-lucide="repeat"></i></button><button onclick="event.stopPropagation();mvRemove(' + i + ')" title="Bỏ kênh"><i data-lucide="x"></i></button></span>'
+                    + '</div>';
+            }).join('');
+            if (window.lucide) lucide.createIcons();
+        }
+        function mvSetStatus(i, txt) { const el = document.getElementById('mv-status-' + i); if (el) el.textContent = txt; }
+        function mvDestroy(i) {
+            if (mvHls[i]) { try { mvHls[i].destroy(); } catch (e) { /* bo qua */ } mvHls[i] = null; }
+            if (mvShaka[i]) { try { mvShaka[i].destroy(); } catch (e) { /* bo qua */ } mvShaka[i] = null; }
+            const v = document.getElementById('mv-video-' + i);
+            if (v) { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) { /* bo qua */ } }
+        }
+        function mvStopAll() { [0, 1, 2, 3].forEach(mvDestroy); }
+        function mvPlay(i) {
+            const ch = mvSlots[i];
+            const v = document.getElementById('mv-video-' + i);
+            if (!ch || !v) return;
+            mvDestroy(i);
+            v.muted = i !== mvActive;
+            mvSetStatus(i, 'Đang mở…');
+            const url = ch.url;
+            const fail = function () { mvSetStatus(i, 'Không mở được kênh này'); };
+            if (/\.mpd(\?|#|$)/i.test(url) && window.shaka && shaka.Player.isBrowserSupported()) {
+                const p = new shaka.Player(v);
+                mvShaka[i] = p;
+                p.load(url).then(function () { mvSetStatus(i, ''); v.play().catch(function () {}); }).catch(fail);
+            } else if (/\.m3u8(\?|#|$)/i.test(url) && window.Hls && Hls.isSupported()) {
+                const h = new Hls({ maxBufferLength: 20 });
+                mvHls[i] = h;
+                h.loadSource(url);
+                h.attachMedia(v);
+                h.on(Hls.Events.MANIFEST_PARSED, function () { mvSetStatus(i, ''); v.play().catch(function () {}); });
+                h.on(Hls.Events.ERROR, function (ev, data) { if (data && data.fatal) fail(); });
+            } else {
+                v.src = url;
+                v.addEventListener('canplay', function () { mvSetStatus(i, ''); }, { once: true });
+                v.addEventListener('error', fail, { once: true });
+                v.play().catch(function () {});
+            }
+        }
+        function mvPlayAll() { mvSlots.forEach(function (ch, i) { if (ch) mvPlay(i); }); }
+        function mvSetActive(i) {
+            mvActive = i;
+            document.querySelectorAll('.mv-slot.filled').forEach(function (el, idx) { el.classList.toggle('active', idx === i); });
+            [0, 1, 2, 3].forEach(function (k) { const v = document.getElementById('mv-video-' + k); if (v) v.muted = k !== i; });
+        }
+        function mvRemove(i) {
+            mvDestroy(i);
+            mvSlots[i] = null;
+            if (mvActive === i) { const f = mvSlots.findIndex(Boolean); mvActive = f >= 0 ? f : 0; }
+            mvSave();
+            mvRender();
+            mvPlayAll();
+        }
+        function mvAddChannel() {
+            const i = mvSlots.findIndex(function (x) { return !x; });
+            if (i < 0) { showToast('Đã đủ 4 kênh rồi Thầy.', 'success'); return; }
+            mvOpenPicker(i);
+        }
+        function mvToggleLayout() {
+            mvLayout = mvLayout === 'grid' ? 'focus' : 'grid';
+            const g = document.getElementById('mv-grid');
+            if (g) g.className = 'mv-grid' + (mvLayout === 'focus' ? ' focus' : '');
+        }
+        function mvFullscreen() {
+            const g = document.getElementById('mv-grid');
+            if (!g) return;
+            if (document.fullscreenElement) { document.exitFullscreen().catch(function () {}); return; }
+            const req = g.requestFullscreen || g.webkitRequestFullscreen;
+            if (req) { const pr = req.call(g); if (pr) pr.catch(function () { showToast('Trình duyệt không cho mở toàn màn hình.', 'error'); }); }
+        }
+        function mvOpenPicker(i) {
+            mvPickSlot = i;
+            mvTab = 'tv';
+            mvCat = 'Tất cả';
+            const t = document.getElementById('mv-picker-title'); if (t) t.textContent = 'Chọn kênh cho ô ' + (i + 1);
+            const sEl = document.getElementById('mv-search'); if (sEl) sEl.value = '';
+            document.querySelectorAll('.mv-tab').forEach(function (b) { b.classList.toggle('active', b.dataset.mvtab === 'tv'); });
+            const pk = document.getElementById('mv-picker'); if (pk) pk.classList.remove('hidden');
+            mvRenderPicker();
+        }
+        function mvClosePicker() { const pk = document.getElementById('mv-picker'); if (pk) pk.classList.add('hidden'); }
+        function mvSetTab(t) {
+            mvTab = t;
+            mvCat = 'Tất cả';
+            document.querySelectorAll('.mv-tab').forEach(function (b) { b.classList.toggle('active', b.dataset.mvtab === t); });
+            mvRenderPicker();
+        }
+        function mvSetCat(c) { mvCat = c; mvRenderPicker(); }
+        async function mvPickIptvList(id) {
+            mvIptvListId = id;
+            mvIptvChannels = null;
+            mvRenderPicker();
+            const l = iptvGetLists().find(function (x) { return x.id === id; });
+            if (!l) return;
+            mvIptvChannels = await iptvFetchChannels(l);
+            mvCat = 'Tất cả';
+            mvRenderPicker();
+        }
+        function mvChannelGrid(channels) {
+            const q = (document.getElementById('mv-search') || {}).value || '';
+            const filtered = channels.filter(function (ch) {
+                if (mvCat !== 'Tất cả' && (ch.group || 'Khác') !== mvCat) return false;
+                if (q && ch.name.toLowerCase().indexOf(q.toLowerCase()) < 0) return false;
+                return true;
+            });
+            mvPickList = filtered;
+            if (!filtered.length) return '<p class="mv-empty-txt">Không có kênh nào khớp.</p>';
+            return '<div class="mv-ch-grid">' + filtered.slice(0, 120).map(function (ch, i) {
+                return '<button class="mv-ch-card" onclick="mvPick(' + i + ')">'
+                    + '<span class="mv-ch-thumb">' + (ch.logo ? '<img src="' + esc(ch.logo) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '<span class="mv-ch-initial">' + esc((ch.name || '?').slice(0, 2).toUpperCase()) + '</span>') + '<span class="mv-ch-num">' + (i + 1) + '</span></span>'
+                    + '<span class="mv-ch-name">' + esc(ch.name) + '</span></button>';
+            }).join('') + '</div>' + (filtered.length > 120 ? '<p class="mv-empty-txt">Còn ' + (filtered.length - 120) + ' kênh nữa — Thầy gõ tìm kiếm để lọc nhé.</p>' : '');
+        }
+        function mvCatChips(channels) {
+            const counts = {};
+            channels.forEach(function (ch) { const g = ch.group || 'Khác'; counts[g] = (counts[g] || 0) + 1; });
+            const groups = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; });
+            let html = '<button class="mv-cat' + (mvCat === 'Tất cả' ? ' active' : '') + '" onclick="mvSetCat(\'Tất cả\')">Tất cả (' + channels.length + ')</button>';
+            html += groups.map(function (g) { return '<button class="mv-cat' + (mvCat === g ? ' active' : '') + '" onclick="mvSetCat(\'' + esc(g).replace(/'/g, "\\'") + '\')">' + esc(g) + ' (' + counts[g] + ')</button>'; }).join('');
+            return html;
+        }
+        function mvRenderPicker() {
+            const cats = document.getElementById('mv-cats');
+            const body = document.getElementById('mv-picker-body');
+            if (!body) return;
+            if (mvTab === 'events') {
+                if (cats) cats.innerHTML = '';
+                body.innerHTML = '<p class="mv-empty-txt">Chưa có sự kiện nào.</p>';
+                return;
+            }
+            if (mvTab === 'iptv') {
+                const lists = iptvGetLists();
+                if (!lists.length) {
+                    if (cats) cats.innerHTML = '';
+                    body.innerHTML = '<p class="mv-empty-txt">Thầy chưa thêm danh sách IPTV nào.</p><div style="text-align:center"><button class="iptv-add-btn" onclick="mvClosePicker();openAddDialog()">Thêm danh sách IPTV</button></div>';
+                    return;
+                }
+                if (!mvIptvListId) {
+                    if (cats) cats.innerHTML = '';
+                    body.innerHTML = '<div class="iptv-lists">' + lists.map(function (l) {
+                        return '<button class="iptv-list-card as-btn" onclick="mvPickIptvList(\'' + l.id + '\')"><span class="f4k-tv-card-ic"><i data-lucide="list-video"></i></span><div class="iptv-list-txt"><div class="iptv-list-name">' + esc(l.name) + '</div><div class="iptv-list-sub">' + (l.count ? l.count + ' kênh' : '') + '</div></div><i data-lucide="chevron-right"></i></button>';
+                    }).join('') + '</div>';
+                    if (window.lucide) lucide.createIcons();
+                    return;
+                }
+                if (mvIptvChannels === null) {
+                    if (cats) cats.innerHTML = '';
+                    body.innerHTML = '<p class="mv-empty-txt">Đang tải danh sách…</p>';
+                    return;
+                }
+                if (cats) cats.innerHTML = '<button class="mv-cat" onclick="mvIptvListId=null;mvIptvChannels=null;mvRenderPicker()">← Chọn danh sách khác</button>' + mvCatChips(mvIptvChannels);
+                body.innerHTML = mvChannelGrid(mvIptvChannels);
+                return;
+            }
+            if (!allChannels.length) {
+                if (cats) cats.innerHTML = '';
+                body.innerHTML = '<p class="mv-empty-txt">Đang tải danh sách kênh…</p>';
+                loadPredefinedUrl('https://tinyurl.com/tvhm102').then(function () { if (mvTab === 'tv') mvRenderPicker(); }).catch(function () {});
+                return;
+            }
+            if (cats) cats.innerHTML = mvCatChips(allChannels);
+            body.innerHTML = mvChannelGrid(allChannels);
+        }
+        function mvPick(i) {
+            const ch = mvPickList[i];
+            if (!ch) return;
+            mvSlots[mvPickSlot] = { name: ch.name, url: ch.url, logo: ch.logo || '' };
+            mvActive = mvPickSlot;
+            mvSave();
+            mvClosePicker();
+            mvRender();
+            mvPlayAll();
         }
 
         // ---------- Trang xem phim: chuyen trinh phat san co vao khe xem phim ----------
@@ -5718,11 +6089,13 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
         function f4kSetAudioTrack(i) {
             try { if (hlsInstance) hlsInstance.audioTrack = i; } catch (e) { /* bỏ qua */ }
             f4kRenderOptions();
+            showToast('Âm thanh: Audio ' + (i + 1), 'success');
         }
         function f4kSetSubTrack(i) {
             f4kSubTrack = i;
             f4kApplySubModes();
             f4kRenderOptions();
+            showToast(i >= 0 ? 'Đã bật phụ đề.' : 'Đã tắt phụ đề.', 'success');
         }
         function f4kOpenOptions() {
             f4kOptionsView = 'main';
@@ -5821,17 +6194,21 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             const qs = document.getElementById('quality-selector');
             if (qs) qs.value = String(i);
             f4kRenderOptions();
+            const lv = (hlsInstance && hlsInstance.levels && i >= 0) ? hlsInstance.levels[i] : null;
+            showToast('Chất lượng: ' + (i < 0 ? 'Tự động' : (lv && lv.height ? lv.height + 'p' : 'Mức ' + (i + 1))), 'success');
         }
 
         function f4kSetSpeed(r) {
             try { videoPlayer.playbackRate = r; } catch (e) { /* bo qua */ }
             f4kRenderOptions();
+            showToast('Tốc độ: ' + (r === 1 ? 'Chuẩn' : r + 'x'), 'success');
         }
 
         function f4kSetAspect(a) {
             f4kAspect = a;
             try { videoPlayer.style.objectFit = a; } catch (e) { /* bo qua */ }
             f4kRenderOptions();
+            showToast('Khung hình: ' + (a === 'cover' ? 'Lấp đầy' : 'Vừa màn hình'), 'success');
         }
 
         // Su kien trinh phat cho dieu khien film4k (chi tac dong khi dang o trang xem phim)
@@ -5840,9 +6217,20 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
         videoPlayer.addEventListener('durationchange', f4kSyncUI);
         videoPlayer.addEventListener('play', function () { f4kSyncUI(); f4kShowControls(); });
         videoPlayer.addEventListener('pause', function () { f4kSyncUI(); f4kShowControls(); });
+        let f4kOpenTimer = null;
+        function f4kArmOpenTimeout() {
+            if (f4kOpenTimer) clearTimeout(f4kOpenTimer);
+            f4kOpenTimer = setTimeout(function () {
+                const sp = document.getElementById('f4k-spinner');
+                if (f4kActive && sp && !sp.classList.contains('hidden')) {
+                    const t = sp.querySelector('p');
+                    if (t) t.textContent = 'Không mở được phim này. Thầy thử tập khác hoặc tải lại trang nhé.';
+                }
+            }, 20000);
+        }
         videoPlayer.addEventListener('waiting', function () {
             const sp = document.getElementById('f4k-spinner');
-            if (f4kActive && sp) sp.classList.remove('hidden');
+            if (f4kActive && sp) { sp.classList.remove('hidden'); const t = sp.querySelector('p'); if (t) t.textContent = 'Đang mở…'; f4kArmOpenTimeout(); }
         });
         videoPlayer.addEventListener('ended', function () { if (f4kActive) { f4kSyncUI(); f4kShowControls(); } });
         videoPlayer.addEventListener('volumechange', function () { if (f4kActive) f4kSyncVolIcon(); });
@@ -5850,6 +6238,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             videoPlayer.addEventListener(ev, function () {
                 const sp = document.getElementById('f4k-spinner');
                 if (sp) sp.classList.add('hidden');
+                if (f4kOpenTimer) { clearTimeout(f4kOpenTimer); f4kOpenTimer = null; }
                 f4kSyncUI();
             });
         });
@@ -5882,6 +6271,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 const opts = document.getElementById('f4k-options');
                 if (!opts || opts.classList.contains('hidden')) return;
                 if (opts.contains(e.target)) return;
+                if (!document.contains(e.target)) return; // bieu tuong bi ve lai giua cu bam
                 if (e.target.closest && e.target.closest('[onclick*="f4kOpenOptions"]')) return;
                 if (c.contains(e.target)) return; // vung trinh phat tu dong bang o tren
                 f4kCloseOptions();
@@ -5891,9 +6281,11 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 if (!f4kActive) return;
                 const opts = document.getElementById('f4k-options');
                 if (opts && !opts.classList.contains('hidden')) {
-                    // Bam vao nut mo bang thi bang vua mo, khong duoc dong ngay boi chinh cu bam do
+                    // Bam vao nut mo bang thi bang vua mo, khong duoc dong ngay boi chinh cu bam do.
+                    // Lucide ve lai bieu tuong giua cu bam lam muc tieu bi tach khoi trang: coi nhu da bam vao nut.
                     const onBtn = e.target.closest && e.target.closest('button, input, select, a, .f4k-bottom, .f4k-icon-row, .f4k-pip-btn, .f4k-fs-head, .f4k-progress');
-                    if (!opts.contains(e.target) && !onBtn) f4kCloseOptions();
+                    const detached = !document.contains(e.target);
+                    if (!opts.contains(e.target) && !onBtn && !detached) f4kCloseOptions();
                     f4kShowControls();
                     return;
                 }
@@ -5956,6 +6348,8 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             if (titleEl) titleEl.textContent = m.name || 'Phim';
             const fsTitle = document.getElementById('f4k-fs-title');
             if (fsTitle) fsTitle.textContent = m.name || 'Phim';
+            const pTitle = document.getElementById('f4k-player-title');
+            if (pTitle) pTitle.textContent = m.name || 'Phim';
             const nameEl = document.getElementById('movie-watch-name');
             if (nameEl) nameEl.textContent = m.name || 'Phim';
             const originEl = document.getElementById('movie-watch-origin');
