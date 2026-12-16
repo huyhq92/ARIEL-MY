@@ -4197,6 +4197,12 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                         switch (data.type) {
                             case Hls.ErrorTypes.NETWORK_ERROR:
                                 console.warn('HLS network error, retrying...', data.details);
+                                if (currentPlayingIsMovie && data.response && data.response.code === 404) {
+                                    const sp404 = document.getElementById('f4k-spinner');
+                                    if (sp404) sp404.classList.add('hidden');
+                                    showToast('Phim này hiện không mở được từ nguồn phát. Thầy thử tập khác hoặc chọn phim khác nhé.', 'error');
+                                    break;
+                                }
                                 if (hlsNetworkRecoveries < 5) {
                                     hlsNetworkRecoveries++;
                                     hlsInstance.startLoad();
@@ -4204,6 +4210,10 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                                     hlsErrorRecoveries++;
                                     hlsNetworkRecoveries = 0;
                                     hlsInstance.startLoad();
+                                } else if (currentPlayingIsMovie) {
+                                    const spM = document.getElementById('f4k-spinner');
+                                    if (spM) spM.classList.add('hidden');
+                                    showToast('Không mở được phim này lúc này. Thầy thử tập khác hoặc chọn phim khác nhé.', 'error');
                                 } else {
                                     showToast('Lỗi mạng kéo dài, đang tải lại luồng...', 'warning');
                                     setTimeout(() => { if (currentPlayingUrl === url) playChannel(channel); }, 5000);
