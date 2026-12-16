@@ -1570,6 +1570,26 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
     .f4k-wide-only { display: none !important; }
 }
 
+/* Hang bieu tuong tren thanh tien trinh + phu de tu ve (2026-12-16) */
+.f4k-icon-row { display: none; position: absolute; right: 14px; bottom: 64px; gap: 4px; align-items: center; transition: opacity .3s ease; }
+.f4k-controls.idle .f4k-icon-row { opacity: 0; pointer-events: none; }
+.f4k-fs-head { display: none; position: absolute; top: 14px; left: 16px; right: 120px; align-items: center; gap: 10px; transition: opacity .3s ease; }
+.f4k-fs-head button { width: 38px; height: 38px; border: none; background: transparent; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
+.f4k-fs-head button svg { width: 26px; height: 26px; }
+.f4k-fs-head span { font-size: 17px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 6px rgba(0,0,0,.8); }
+.f4k-controls.idle .f4k-fs-head { opacity: 0; pointer-events: none; }
+#main-player:fullscreen .f4k-fs-head { display: flex; }
+#main-player:fullscreen .f4k-pip-btn { display: none; }
+.f4k-subs { position: absolute; left: 12px; right: 12px; bottom: 96px; text-align: center; pointer-events: none; z-index: 4; transition: bottom .3s ease; }
+.f4k-controls.idle .f4k-subs { bottom: 20px; }
+.f4k-subs span { display: inline-block; background: rgba(0,0,0,.78); color: #fff; font-size: clamp(14px, 2.4vw, 23px); line-height: 1.45; padding: 3px 12px; border-radius: 6px; white-space: pre-line; text-shadow: 0 1px 3px rgba(0,0,0,.9); }
+@media (min-width: 641px) {
+    .f4k-icon-row { display: flex; }
+    .f4k-bottom .f4k-bar-btn { display: none; }
+}
+#main-player:fullscreen .f4k-icon-row { display: flex; }
+#main-player:fullscreen .f4k-bottom .f4k-bar-btn { display: none; }
+
 </style>
 </head>
 
@@ -1612,7 +1632,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 <button class="game-btn-yellow flex-1 py-3 text-sm" id="bc-roll-btn" onclick="rollBaucua()">Lắc xúc xắc</button>
                 <button class="game-btn-dark px-4 py-3 text-sm" onclick="clearBaucuaBets()">Xoá cược</button>
             </div>
-            <button class="game-btn-yellow w-full py-3 text-sm mt-2" id="bc-reload-btn" onclick="reloadGamePoints()">🔄 Nạp lại 1000 điểm</button>
+            <button class="game-btn-yellow w-full py-3 text-sm mt-2" id="bc-reload-btn" onclick="reloadGamePoints()">🔄 Nạp thêm 1000 điểm</button>
         </div>
 
         <!-- Tab Tài xỉu -->
@@ -1633,7 +1653,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 <button class="game-btn-yellow flex-1 py-3 text-sm" id="tx-roll-btn" onclick="rollTaixiu()">Lắc</button>
                 <button class="game-btn-dark px-4 py-3 text-sm" id="tx-bet-btn" onclick="cycleTaixiuBet()">Cược 100</button>
             </div>
-            <button class="game-btn-yellow w-full py-3 text-sm mt-2" id="tx-reload-btn" onclick="reloadGamePoints()">🔄 Nạp lại 1000 điểm</button>
+            <button class="game-btn-yellow w-full py-3 text-sm mt-2" id="tx-reload-btn" onclick="reloadGamePoints()">🔄 Nạp thêm 1000 điểm</button>
         </div>
 
         <!-- Tab Nhạc -->
@@ -1655,7 +1675,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
         <!-- Chân bảng: điểm ảo -->
         <div class="flex items-center justify-between px-4 py-3 border-t border-white/5">
             <span class="text-xs text-white/70 flex items-center gap-1.5">🪙 <span id="game-points" class="font-bold text-white">1000</span></span>
-            <button id="game-reload-btn" onclick="reloadGamePoints()" class="game-btn-yellow px-3 py-1.5 text-xs">Nạp lại 1000</button>
+            <button id="game-reload-btn" onclick="reloadGamePoints()" class="game-btn-yellow px-3 py-1.5 text-xs">Nạp thêm 1000</button>
             <span class="text-[11px] text-white/40">Giải trí · không đổi thưởng</span>
         </div>
     </div>
@@ -1944,6 +1964,18 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                     <div id="f4k-controls" class="f4k-controls hidden">
                         <div class="f4k-watermark">H&amp;M <span>Player</span></div>
                         <button class="f4k-pip-btn" onclick="f4kPip()" title="Thu nhỏ trình phát"><i data-lucide="picture-in-picture-2"></i></button>
+                        <div class="f4k-fs-head"><button onclick="f4kFsBack()" title="Quay lại"><i data-lucide="chevron-left"></i></button><span id="f4k-fs-title"></span></div>
+                        <div class="f4k-subs" id="f4k-subs"></div>
+                        <div class="f4k-icon-row">
+                            <button class="f4k-bar-btn" onclick="f4kOpenOptionsView('quality')" title="Chất lượng"><i data-lucide="sliders-horizontal"></i></button>
+                            <button class="f4k-bar-btn" onclick="f4kOpenOptionsView('audio')" title="Âm thanh"><i data-lucide="music"></i></button>
+                            <button class="f4k-bar-btn" onclick="f4kOpenOptionsView('subs')" title="Phụ đề"><i data-lucide="captions"></i></button>
+                            <button class="f4k-bar-btn" onclick="f4kOpenOptionsView('speed')" title="Tốc độ"><i data-lucide="gauge"></i></button>
+                            <button class="f4k-bar-btn" onclick="f4kOpenOptionsView('aspect')" title="Khung hình"><i data-lucide="proportions"></i></button>
+                            <button class="f4k-bar-btn" onclick="f4kOpenOptions()" title="Tuỳ chọn phát"><i data-lucide="more-horizontal"></i></button>
+                            <button class="f4k-bar-btn" onclick="f4kPip()" title="Thu nhỏ"><i data-lucide="picture-in-picture-2"></i></button>
+                            <button class="f4k-bar-btn" onclick="toggleFullscreen()" title="Toàn màn hình"><i data-lucide="maximize"></i></button>
+                        </div>
                         <div class="f4k-center">
                             <button class="f4k-seek-btn" onclick="f4kSeek(-10)" title="Lùi 10 giây">
                                 <i data-lucide="rotate-ccw"></i><span>10</span>
@@ -1970,7 +2002,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                             <button class="f4k-bar-btn f4k-wide-only" id="f4k-vol-btn" onclick="f4kToggleMute()" title="Âm lượng"><i data-lucide="volume-2"></i></button>
                             <button class="f4k-bar-btn f4k-wide-only" onclick="f4kOpenOptionsView('quality')" title="Chất lượng"><i data-lucide="sliders-horizontal"></i></button>
                             <button class="f4k-bar-btn f4k-wide-only" onclick="f4kOpenOptionsView('audio')" title="Âm thanh"><i data-lucide="music"></i></button>
-                            <button class="f4k-bar-btn f4k-wide-only" onclick="f4kToggleSubs()" title="Phụ đề"><i data-lucide="captions"></i></button>
+                            <button class="f4k-bar-btn f4k-wide-only" onclick="f4kOpenOptionsView('subs')" title="Phụ đề"><i data-lucide="captions"></i></button>
                             <button class="f4k-bar-btn f4k-wide-only" onclick="f4kOpenOptionsView('speed')" title="Tốc độ"><i data-lucide="gauge"></i></button>
                             <button class="f4k-bar-btn f4k-wide-only" onclick="f4kPip()" title="Thu nhỏ"><i data-lucide="picture-in-picture-2"></i></button>
                             <button class="f4k-bar-btn" onclick="f4kOpenOptions()" title="Tuỳ chọn phát"><i data-lucide="more-horizontal"></i></button>
@@ -5258,20 +5290,47 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
         let f4kActive = false;
         let f4kHideTimer = null;
         let f4kCueTimer = null;
+        let f4kSubTrack = -2; // -2: tu chon ban phu de dau tien neu co; -1: tat; >=0: ban dang chon
 
-        // Nang phu de len tren thanh dieu khien: dat moi cau phu de o dong thu 3 tu duoi len
-        function f4kLiftCues() {
-            if (!f4kActive) return;
+        // Tu ve phu de trong khung rieng nam tren thanh dieu khien, khong de trinh duyet ve de len thanh tien trinh
+        function f4kCueText(cue) {
+            try {
+                const d = document.createElement('div');
+                d.innerHTML = String(cue.text || '').replace(/<br\s*\/?>/gi, '\n');
+                return d.textContent || '';
+            } catch (e) { return String(cue.text || ''); }
+        }
+        function f4kRenderSubs() {
+            const box = document.getElementById('f4k-subs');
+            if (!box) return;
+            if (!f4kActive || f4kSubTrack < 0) { box.innerHTML = ''; return; }
+            try {
+                const tr = videoPlayer.textTracks[f4kSubTrack];
+                const cues = (tr && tr.activeCues) || [];
+                if (!cues.length) { box.innerHTML = ''; return; }
+                box.innerHTML = Array.prototype.map.call(cues, function (c) {
+                    return '<span>' + esc(f4kCueText(c)) + '</span>';
+                }).join('<br>');
+            } catch (e) { box.innerHTML = ''; }
+        }
+        function f4kApplySubModes() {
             try {
                 const tracks = videoPlayer.textTracks;
+                if (f4kSubTrack === -2) f4kSubTrack = tracks.length ? 0 : -1;
                 for (let i = 0; i < tracks.length; i++) {
-                    const cues = tracks[i].cues;
-                    if (!cues) continue;
-                    for (let k = 0; k < cues.length; k++) {
-                        if (cues[k].line !== -3) { cues[k].snapToLines = true; cues[k].line = -3; }
+                    tracks[i].mode = (i === f4kSubTrack) ? 'hidden' : 'disabled';
+                    if (!tracks[i]._f4kBound) {
+                        tracks[i]._f4kBound = true;
+                        tracks[i].addEventListener('cuechange', f4kRenderSubs);
                     }
                 }
             } catch (e) { /* bo qua */ }
+            f4kRenderSubs();
+        }
+        function f4kLiftCues() { f4kApplySubModes(); }
+        function f4kFsBack() {
+            if (document.fullscreenElement) { document.exitFullscreen().catch(function () { /* bo qua */ }); return; }
+            backToMovieDetail();
         }
         let f4kOptionsView = 'main';
         let f4kAspect = 'contain';
@@ -5297,6 +5356,12 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             try { videoPlayer.controls = true; videoPlayer.style.objectFit = ''; } catch (e) { /* bo qua */ }
             if (f4kHideTimer) { clearTimeout(f4kHideTimer); f4kHideTimer = null; }
             if (f4kCueTimer) { clearInterval(f4kCueTimer); f4kCueTimer = null; }
+            try {
+                const tracks = videoPlayer.textTracks;
+                for (let i = 0; i < tracks.length; i++) tracks[i].mode = (i === f4kSubTrack) ? 'showing' : 'disabled';
+            } catch (e) { /* bo qua */ }
+            const subBox = document.getElementById('f4k-subs');
+            if (subBox) subBox.innerHTML = '';
         }
 
         function f4kFmt(t) {
@@ -5390,14 +5455,10 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             f4kShowControls();
         }
         function f4kToggleSubs() {
-            try {
-                const tracks = videoPlayer.textTracks;
-                if (!tracks || !tracks.length) { showToast('Phim này không có phụ đề rời, phụ đề đã nằm trong hình.', 'success'); return; }
-                let anyShowing = false;
-                for (let i = 0; i < tracks.length; i++) if (tracks[i].mode === 'showing') anyShowing = true;
-                for (let i = 0; i < tracks.length; i++) tracks[i].mode = (!anyShowing && i === 0) ? 'showing' : 'disabled';
-                showToast(anyShowing ? 'Đã tắt phụ đề.' : 'Đã bật phụ đề.', 'success');
-            } catch (e) { showToast('Phim này không có phụ đề rời.', 'success'); }
+            const tracks = videoPlayer.textTracks;
+            if (!tracks || !tracks.length) { showToast('Phim này không có phụ đề rời, phụ đề đã nằm trong hình.', 'success'); f4kShowControls(); return; }
+            f4kSetSubTrack(f4kSubTrack >= 0 ? -1 : 0);
+            showToast(f4kSubTrack >= 0 ? 'Đã bật phụ đề.' : 'Đã tắt phụ đề.', 'success');
             f4kShowControls();
         }
         function f4kSetAudioTrack(i) {
@@ -5405,10 +5466,8 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             f4kRenderOptions();
         }
         function f4kSetSubTrack(i) {
-            try {
-                const tracks = videoPlayer.textTracks;
-                for (let k = 0; k < tracks.length; k++) tracks[k].mode = (k === i) ? 'showing' : 'disabled';
-            } catch (e) { /* bỏ qua */ }
+            f4kSubTrack = i;
+            f4kApplySubModes();
             f4kRenderOptions();
         }
         function f4kOpenOptions() {
@@ -5467,21 +5526,22 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 if (title) title.textContent = 'Âm thanh';
                 if (back) back.classList.remove('hidden');
                 const tracks = (hlsInstance && hlsInstance.audioTracks) || [];
-                if (!tracks.length) html += '<button class="f4k-opt-row"><span class="opt-name">Tiếng gốc<span class="opt-sub">Phim này chỉ có một đường tiếng</span></span><i data-lucide="check" class="opt-check"></i></button>';
-                tracks.forEach(function (tr, i) {
-                    const sel = hlsInstance.audioTrack === i;
-                    html += '<button class="f4k-opt-row" onclick="f4kSetAudioTrack(' + i + ')"><span class="opt-name">' + esc(tr.name || tr.lang || ('Đường tiếng ' + (i + 1))) + '</span>' + (sel ? '<i data-lucide="check" class="opt-check"></i>' : '') + '</button>';
-                });
+                if (tracks.length <= 1) {
+                    html += '<button class="f4k-opt-row"><span class="opt-name">Audio 1</span><i data-lucide="check" class="opt-check"></i></button>';
+                } else {
+                    tracks.forEach(function (tr, i) {
+                        const sel = hlsInstance.audioTrack === i;
+                        html += '<button class="f4k-opt-row" onclick="f4kSetAudioTrack(' + i + ')"><span class="opt-name">' + esc(tr.name || tr.lang || ('Audio ' + (i + 1))) + '</span>' + (sel ? '<i data-lucide="check" class="opt-check"></i>' : '') + '</button>';
+                    });
+                }
             } else if (f4kOptionsView === 'subs') {
                 if (title) title.textContent = 'Phụ đề';
                 if (back) back.classList.remove('hidden');
                 const tracks = videoPlayer.textTracks;
-                let anyShowing = false;
-                if (tracks) for (let k = 0; k < tracks.length; k++) if (tracks[k].mode === 'showing') anyShowing = true;
-                html += '<button class="f4k-opt-row" onclick="f4kSetSubTrack(-1)"><span class="opt-name">Tắt</span>' + (!anyShowing ? '<i data-lucide="check" class="opt-check"></i>' : '') + '</button>';
+                html += '<button class="f4k-opt-row" onclick="f4kSetSubTrack(-1)"><span class="opt-name">Tắt</span>' + (f4kSubTrack < 0 ? '<i data-lucide="check" class="opt-check"></i>' : '') + '</button>';
                 if (!tracks || !tracks.length) html += '<button class="f4k-opt-row"><span class="opt-name">Phụ đề trong hình<span class="opt-sub">Phim này không có phụ đề rời</span></span></button>';
                 if (tracks) for (let k = 0; k < tracks.length; k++) {
-                    html += '<button class="f4k-opt-row" onclick="f4kSetSubTrack(' + k + ')"><span class="opt-name">' + esc(tracks[k].label || tracks[k].language || ('Phụ đề ' + (k + 1))) + '</span>' + (tracks[k].mode === 'showing' ? '<i data-lucide="check" class="opt-check"></i>' : '') + '</button>';
+                    html += '<button class="f4k-opt-row" onclick="f4kSetSubTrack(' + k + ')"><span class="opt-name">' + esc(tracks[k].label || tracks[k].language || ('Phụ đề ' + (k + 1))) + '</span>' + (f4kSubTrack === k ? '<i data-lucide="check" class="opt-check"></i>' : '') + '</button>';
                 }
             } else if (f4kOptionsView === 'stats') {
                 if (title) title.textContent = 'Thống kê';
@@ -5590,6 +5650,8 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             const epCode = isSeries ? ('S' + String(season).padStart(2, '0') + 'E' + String(movieCurrentEpIndex + 1).padStart(2, '0') + (ep.name && !/^full$/i.test(ep.name) ? ' · ' + ep.name : '')) : '';
             const titleEl = document.getElementById('movie-watch-title');
             if (titleEl) titleEl.textContent = m.name || 'Phim';
+            const fsTitle = document.getElementById('f4k-fs-title');
+            if (fsTitle) fsTitle.textContent = m.name || 'Phim';
             const nameEl = document.getElementById('movie-watch-name');
             if (nameEl) nameEl.textContent = m.name || 'Phim';
             const originEl = document.getElementById('movie-watch-origin');
@@ -5847,10 +5909,10 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
         }
 
         function reloadGamePoints() {
-            gamePoints = 1000;
+            gamePoints += 1000;
             saveGamePoints();
             updateGamePointsUI();
-            showToast('Đã nạp lại 1000 điểm.', 'success');
+            showToast('Đã nạp thêm 1000 điểm.', 'success');
         }
 
         function toggleGamePanel() {
@@ -5902,7 +5964,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 bcBets.delete(i);
                 gamePoints += 100; // Hủy cửa: trả lại 100
             } else {
-                if (gamePoints < 100) { showToast('Hết điểm rồi — bấm nút Nạp lại 1000 điểm ở dưới để chơi tiếp.', 'error'); return; }
+                if (gamePoints < 100) { showToast('Hết điểm rồi — bấm nút Nạp thêm 1000 điểm ở dưới để chơi tiếp.', 'error'); return; }
                 bcBets.add(i);
                 gamePoints -= 100; // Đặt cửa: trừ điểm ngay
             }
@@ -5967,7 +6029,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                         const cell = document.getElementById('bc-cell-' + i);
                         if (cell) cell.classList.remove('selected');
                     }
-                    if (gamePoints < 100) showToast('Hết điểm rồi — bấm nút Nạp lại 1000 điểm ở dưới để chơi tiếp.', 'error');
+                    if (gamePoints < 100) showToast('Hết điểm rồi — bấm nút Nạp thêm 1000 điểm ở dưới để chơi tiếp.', 'error');
                     bcRolling = false;
                     if (rollBtn) rollBtn.disabled = false;
                 }
@@ -6008,7 +6070,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
         function rollTaixiu() {
             if (txRolling) return;
             if (!txChoice) { showToast('Chọn Tài hoặc Xỉu trước đã.', 'error'); return; }
-            if (gamePoints < txBet) { showToast('Không đủ điểm cược — bấm nút Nạp lại 1000 điểm ở dưới để chơi tiếp.', 'error'); return; }
+            if (gamePoints < txBet) { showToast('Không đủ điểm cược — bấm nút Nạp thêm 1000 điểm ở dưới để chơi tiếp.', 'error'); return; }
             gamePoints -= txBet;
             saveGamePoints();
             updateGamePointsUI();
@@ -6044,7 +6106,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                     }
                     saveGamePoints();
                     updateGamePointsUI();
-                    if (gamePoints < 100) showToast('Hết điểm rồi — bấm nút Nạp lại 1000 điểm ở dưới để chơi tiếp.', 'error');
+                    if (gamePoints < 100) showToast('Hết điểm rồi — bấm nút Nạp thêm 1000 điểm ở dưới để chơi tiếp.', 'error');
                     txRolling = false;
                     if (rollBtn) rollBtn.disabled = false;
                 }
