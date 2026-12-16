@@ -1894,7 +1894,8 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
 .mv-picker-search { display: flex; align-items: center; gap: 8px; margin: 12px 20px 0; background: #1d1d24; border: 1px solid #2c2c34; border-radius: 10px; padding: 0 12px; height: 44px; }
 .mv-picker-search svg { width: 17px; height: 17px; color: #9a9aa0; flex: none; }
 .mv-picker-search input { flex: 1; min-width: 0; background: none; border: none; outline: none; color: #fff; font-size: 14px; }
-.mv-picker-cats { display: flex; gap: 8px; overflow-x: auto; padding: 12px 20px 4px; }
+.mv-picker-cats { display: flex; gap: 8px; overflow-x: auto; padding: 12px 20px 10px; scrollbar-width: none; }
+.mv-picker-cats::-webkit-scrollbar { display: none; }
 .mv-cat { flex: none; background: #26272c; border: none; color: #e8e8ea; font-size: 12.5px; font-weight: 600; padding: 8px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
 .mv-cat.active { background: var(--f4k-red); color: #fff; }
 .mv-picker-body { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 20px 20px; }
@@ -2490,7 +2491,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                     <i data-lucide="zap" class="w-3.5 h-3.5 text-yellow-500 fill-yellow-500/20"></i> Nguồn phát nhanh
                 </label>
                 <div class="grid grid-cols-2 gap-2">
-                    <button onclick="loadPredefinedUrl('https://tinyurl.com/tvhm102')"
+                    <button onclick="iptvUserLoadPredefined('https://tinyurl.com/tvhm102')"
                         class="px-3 py-2.5 bg-[#1a1a1a] hover:bg-indigo-500/10 border border-white/5 hover:border-indigo-500/30 rounded-xl transition-all group flex items-center justify-center col-span-2">
                         <span class="text-[12px] font-bold text-white group-hover:text-indigo-400 transition-colors">
                             Xem Cơ Bản
@@ -2517,7 +2518,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                     </div>
                     <input type="text" id="url-input" placeholder="https://domain.com/playlist"
                         class="w-full pl-8 pr-16 py-2.5 bg-[#151515] border border-white/5 rounded-xl text-xs text-white focus:outline-none focus:bg-[#1a1a1a] focus:border-indigo-500/50 transition-all placeholder-[#555555]">
-                    <button onclick="loadFromUrl(); closeAddDialog();"
+                    <button onclick="iptvUserLoadFromUrl(); closeAddDialog();"
                         class="absolute right-1 top-1 bottom-1 bg-indigo-500 hover:bg-indigo-600 text-white px-3.5 rounded-lg text-[11px] font-medium transition-colors flex items-center shadow-sm">
                         TẢI
                     </button>
@@ -3310,7 +3311,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             }
 
             showToast('Đang kết nối URL...', 'success');
-            iptvPending = { name: urlInput.indexOf('tinyurl.com/tvhm102') >= 0 ? 'Xem Cơ Bản' : iptvNameFromUrl(urlInput), kind: 'url', url: urlInput };
+            if (iptvUserAdd) { iptvPending = { name: urlInput.indexOf('tinyurl.com/tvhm102') >= 0 ? 'Xem Cơ Bản' : iptvNameFromUrl(urlInput), kind: 'url', url: urlInput }; iptvUserAdd = false; }
             let text = '';
 
             // Link rút gọn của chủ kênh: tinyurl chặn CORS ở bước chuyển hướng
@@ -5680,6 +5681,9 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
         // ---------- IPTV của tôi: danh sách kênh Thầy tự thêm, lưu trên máy này ----------
         const IPTV_LISTS_KEY = 'hm_iptv_lists';
         let iptvPending = null;
+        let iptvUserAdd = false;
+        function iptvUserLoadFromUrl() { iptvUserAdd = true; loadFromUrl(); }
+        function iptvUserLoadPredefined(url) { iptvUserAdd = true; loadPredefinedUrl(url); }
         let iptvCurrentId = null;
         function iptvGetLists() { try { const a = JSON.parse(localStorage.getItem(IPTV_LISTS_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
         function iptvSetLists(a) { try { localStorage.setItem(IPTV_LISTS_KEY, JSON.stringify(a)); } catch (e) { showToast('Máy không còn chỗ lưu danh sách.', 'error'); } }
