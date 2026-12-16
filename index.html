@@ -1734,6 +1734,9 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
 .f4k-short-label { flex: 0 0 76px; padding-top: 9px; color: #9a9aa0; font-size: 11px; font-weight: 800; letter-spacing: .08em; }
 .f4k-short-chips { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
 .f4k-short-embed { width: 100%; aspect-ratio: 16 / 9; border: 0; display: block; background: #000; }
+/* Phim doc (phim ngan): khung phat dung theo ty le that cua video, khong con vien den hai ben */
+#main-player.movie-watch-player.hm-portrait { aspect-ratio: var(--hm-video-aspect, 9 / 16) !important; width: min(100%, calc(82vh * var(--hm-video-ratio, 0.5625))) !important; margin-left: auto !important; margin-right: auto !important; }
+#main-player.movie-watch-player.hm-portrait:fullscreen { width: 100% !important; height: 100% !important; aspect-ratio: auto !important; }
 @media (max-width: 640px) { .f4k-short-row { flex-direction: column; gap: 6px; } .f4k-short-label { flex: none; padding-top: 0; } .f4k-short-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; padding-bottom: 2px; } .f4k-short-chips::-webkit-scrollbar { display: none; } }
 .f4k-list-grid { grid-template-columns: repeat(8, 1fr); gap: 20px 14px; margin-top: 18px; }
 .f4k-pager { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 34px; }
@@ -3924,13 +3927,53 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             showToast('Đã dừng phát.', 'success');
         }
 
+        // Nhan biet chieu phim tu kich thuoc video that: phim doc -> khung doc +
+        // fullscreen khoa doc; phim ngang -> nhu cu (khoa ngang). Chua co metadata
+        // thi giu mac dinh ngang nhu truoc.
+        function hmDesiredOrientation() {
+            try {
+                if (videoPlayer.videoWidth > 0 && videoPlayer.videoHeight > videoPlayer.videoWidth) return 'portrait';
+            } catch (e) { /* bo qua */ }
+            return 'landscape';
+        }
+        function hmLockOrientation() {
+            try {
+                if (screen.orientation && screen.orientation.lock) {
+                    const p = screen.orientation.lock(hmDesiredOrientation());
+                    if (p && p.catch) p.catch(function () { /* may khong cho xoay thi thoi */ });
+                }
+            } catch (e) { /* bo qua */ }
+        }
+        function hmApplyVideoAspect() {
+            try {
+                const player = document.getElementById('main-player');
+                if (!player) return;
+                const w = videoPlayer.videoWidth || 0;
+                const h = videoPlayer.videoHeight || 0;
+                if (!w || !h) return;
+                player.style.setProperty('--hm-video-aspect', w + ' / ' + h);
+                player.style.setProperty('--hm-video-ratio', String(w / h));
+                player.classList.toggle('hm-portrait', h > w);
+                // Dang fullscreen ma doi tap khac chieu thi khoa lai dung chieu moi.
+                if (document.fullscreenElement) hmLockOrientation();
+            } catch (e) { /* bo qua */ }
+        }
+        function hmResetVideoAspect() {
+            try {
+                const player = document.getElementById('main-player');
+                if (player) player.classList.remove('hm-portrait');
+            } catch (e) { /* bo qua */ }
+        }
+        videoPlayer.addEventListener('loadedmetadata', hmApplyVideoAspect);
+        videoPlayer.addEventListener('resize', hmApplyVideoAspect);
+
         function toggleFullscreen() {
             const fsElement = document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement;
 
             if (!fsElement) {
                 const fsTarget = document.getElementById('main-player') || videoContainer;
                 const reqFS = fsTarget.requestFullscreen || fsTarget.webkitRequestFullscreen || fsTarget.mozRequestFullScreen || fsTarget.msRequestFullscreen;
-                const lockLandscape = () => { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} };
+                const lockLandscape = hmLockOrientation;
                 const fsFallback = () => {
                     if (videoPlayer.webkitEnterFullscreen) { try { videoPlayer.webkitEnterFullscreen(); return; } catch (e) {} }
                     const vReq = videoPlayer.requestFullscreen || videoPlayer.webkitRequestFullscreen;
@@ -5272,7 +5315,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             const rating = getPlayerPrefs().showRating ? movieRatingVal(m) : 0;
             let card = '<div class="movie-card" data-slug="' + esc(m.slug) + '" onclick="openMovieDetail(\'' + esc(m.slug) + '\')">'
                 + '<div class="movie-poster">'
-                + (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" onerror="this.style.display=\'none\';var f=this.parentElement.querySelector(\'.movie-poster-fallback\');if(f)f.style.display=\'flex\';">' : '')
+                + (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" onerror="hmPosterError(this)">' : '')
                 + '<span class="movie-poster-fallback">' + esc(m.name || '') + '</span>'
                 + (q ? '<span class="movie-badge">' + esc(q) + '</span>' : '')
                 + (langB ? '<span class="movie-badge movie-badge-ep">' + esc(langB) + '</span>' : '')
@@ -5582,6 +5625,23 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
         const SHORT_KB = [110, 138, 196, 187, 130, 73, 193, 215, 3, 91, 192, 27, 184, 145, 10, 93, 116, 55, 97, 244, 2, 89, 33, 134, 95, 248, 132, 96, 220, 35, 84, 145];
         // Mot so nguon khong tu khai Referer phat nhung may chu bat buoc co.
         const SHORT_PLAY_REFERER = { phimngannet: 'https://phimngan.net/' };
+        // Nguon chi phat duoc khi worker duong vong ban moi (POST / chuyen Referer) da trien khai.
+        const SHORT_NEEDS_V2 = { phimngannet: 'Referer', shortanywhere: 'POST', freereels: 'POST', shorthot: 'POST' };
+        // Poster phim ngan bi host chan tai truc tiep thi tai lai qua duong vong mot lan.
+        function hmPosterError(img) {
+            try {
+                const card = img.closest ? img.closest('.movie-card') : null;
+                const slug = card ? (card.getAttribute('data-slug') || '') : '';
+                if (!img.dataset.hmProxyTried && slug.indexOf('short:') === 0 && img.src && img.src.indexOf(SHORT_PROXY) !== 0) {
+                    img.dataset.hmProxyTried = '1';
+                    img.src = SHORT_PROXY + '?u=' + encodeURIComponent(img.src);
+                    return;
+                }
+            } catch (e) { /* bo qua */ }
+            img.style.display = 'none';
+            const f = img.parentElement ? img.parentElement.querySelector('.movie-poster-fallback') : null;
+            if (f) f.style.display = 'flex';
+        }
         let shortProxyV2 = null; // null: chua do, true: worker ban moi, false: ban cu
         let shortWorker = null;
         let shortWorkerReady = null;
@@ -5825,6 +5885,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
         }
         function shortSelectSource(id) {
             if (shortState.source === id && shortState.items.length) return;
+            shortState.catUser = false;
             shortState.source = id;
             shortState.cat = '';
             shortState.catName = '';
@@ -5838,6 +5899,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
         function shortSelectCat(i) {
             const c = shortState.cats[i];
             if (!c) return;
+            shortState.catUser = true;
             shortState.cat = String(c.id);
             shortState.catName = c.name || '';
             shortState.pg = 1;
@@ -5870,17 +5932,39 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                     }
                     shortRenderFilters();
                 }
-                const listRes = await shortCall(source, 'getList', [shortState.cat, shortState.pg], 45000);
-                if (token !== shortLoadToken) return;
-                const data = listRes.result || {};
-                const items = Array.isArray(data.items) ? data.items.filter(function (it) { return it && it.id !== undefined && it.id !== null && it.id !== ''; }) : [];
+                let data = {};
+                let items = [];
+                // Danh muc mac dinh trong thi tu thu cac danh muc tiep theo
+                // (chi khi thay chua tu chon danh muc) de khong hien trang trong.
+                const catQueue = [shortState.cat];
+                if (!shortState.catUser && shortState.pg === 1) {
+                    (shortState.cats || []).forEach(function (c) {
+                        if (String(c.id) !== String(shortState.cat) && catQueue.length < 4) catQueue.push(String(c.id));
+                    });
+                }
+                for (const tryCat of catQueue) {
+                    const listRes = await shortCall(source, 'getList', [tryCat, shortState.pg], 45000);
+                    if (token !== shortLoadToken) return;
+                    data = listRes.result || {};
+                    items = Array.isArray(data.items) ? data.items.filter(function (it) { return it && it.id !== undefined && it.id !== null && it.id !== ''; }) : [];
+                    if (items.length) {
+                        if (String(tryCat) !== String(shortState.cat)) {
+                            const found = (shortState.cats || []).find(function (c) { return String(c.id) === String(tryCat); });
+                            shortState.cat = String(tryCat);
+                            shortState.catName = found ? (found.name || '') : '';
+                            shortSaveState();
+                            shortRenderFilters();
+                        }
+                        break;
+                    }
+                }
                 shortState.items = items.map(function (it) { return shortCard(it, source); });
                 shortState.totalPages = Math.max(1, parseInt(data.totalPages, 10) || shortState.pg);
                 if (!items.length) {
                     const meta = shortSourceMeta(source);
-                    shortState.error = (meta.post && !shortProxyV2)
-                        ? 'Nguồn ' + meta.name + ' cần đường vòng bản mới (POST) mới tải được. Thầy triển khai worker nâng cấp rồi mở lại nguồn này nhé.'
-                        : 'Nguồn ' + meta.name + ' chưa trả phim cho danh mục này. Thầy thử danh mục hoặc nguồn khác nhé.';
+                    shortState.error = (SHORT_NEEDS_V2[source] && !shortProxyV2)
+                        ? 'Nguồn ' + meta.name + ' cần worker đường vòng bản mới (' + SHORT_NEEDS_V2[source] + ') mới tải được. Thầy triển khai worker nâng cấp rồi mở lại nguồn này nhé.'
+                        : 'Nguồn ' + meta.name + ' chưa trả phim lúc này (máy chủ nguồn có thể đang lỗi tạm thời). Thầy bấm Thử lại sau ít phút, hoặc đổi danh mục/nguồn khác nhé.';
                 }
             } catch (e) {
                 if (token !== shortLoadToken) return;
@@ -5995,6 +6079,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 console.warn('[Phim ngắn] Lỗi chi tiết:', e);
                 showToast('Không tải được thông tin phim, thử lại sau', 'error');
                 detailEl.innerHTML = '<p class="text-xs text-muted p-4">' + esc(e && e.message ? e.message : 'Không tải được thông tin phim, thử lại sau.') + '</p>'
+                    + '<button onclick="shortOpenDetail(\'' + esc(source) + '\', \'' + esc(String(itemId).replace(/'/g, "\\'")) + '\')" class="px-4 py-2 rounded-xl text-xs font-bold bg-red-600 text-white mr-2">Thử lại</button>'
                     + '<button onclick="openShortListing()" class="px-4 py-2 rounded-xl text-xs font-bold bg-white/10 border border-white/10 text-white">‹ Quay lại Phim ngắn</button>';
             }
         }
@@ -6934,6 +7019,14 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             const m = movieDetail.movie;
             currentPlayingIsMovie = true;
             moviePendingSeek = (typeof seekTime === 'number' && seekTime > 0) ? seekTime : null;
+            if (movieDetail.short && SHORT_NEEDS_V2[movieDetail.short.source]) {
+                await shortProbeProxy();
+                if (!shortProxyV2) {
+                    const meta0 = shortSourceMeta(movieDetail.short.source);
+                    showToast('Nguồn ' + meta0.name + ' cần worker đường vòng bản mới (' + SHORT_NEEDS_V2[movieDetail.short.source] + ') mới phát được. Thầy triển khai worker nâng cấp rồi thử lại nhé — tạm thời chọn nguồn khác giúp Chu Ngát.', 'error');
+                    return;
+                }
+            }
             showMovieWatch();
             updateMovieNowBar();
             startMovieAdSkip();
@@ -6942,9 +7035,19 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 try {
                     await shortResolveEpisode(ep, movieDetail.short.source);
                 } catch (e) {
+                    // Server nay khong tra link thi tu chuyen server khac (neu co) va phat lai tap nay.
+                    const groups = movieDetail.groups || [];
+                    const curIdx = movieDetail.short.serverIdx || 0;
+                    const altIdx = groups.findIndex(function (g, gi) { return gi !== curIdx && g.eps && g.eps[idx]; });
+                    if (altIdx >= 0) {
+                        showToast('Server ' + (groups[curIdx] ? groups[curIdx].server : '') + ' không trả link, Chu Ngát chuyển sang ' + groups[altIdx].server + '…', 'info');
+                        shortSelectServer(altIdx);
+                        playMovieEpisode(idx, seekTime);
+                        return;
+                    }
                     const meta = shortSourceMeta(movieDetail.short.source);
-                    showToast((meta.post && !shortProxyV2)
-                        ? 'Nguồn ' + meta.name + ' cần worker đường vòng bản mới (POST) mới mở được tập. Thầy triển khai worker nâng cấp rồi thử lại nhé.'
+                    showToast((SHORT_NEEDS_V2[movieDetail.short.source] && !shortProxyV2)
+                        ? 'Nguồn ' + meta.name + ' cần worker đường vòng bản mới (' + SHORT_NEEDS_V2[movieDetail.short.source] + ') mới mở được tập. Thầy triển khai worker nâng cấp rồi thử lại nhé.'
                         : (e && e.message ? e.message : 'Không lấy được link tập này.'), 'error');
                     return;
                 }
@@ -7497,6 +7600,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             if (!player || !moviePlayerHome || player.parentElement !== document.getElementById('movie-player-slot')) return;
             moviePlayerHome.parent.insertBefore(player, moviePlayerHome.next);
             player.classList.remove('movie-watch-player');
+            hmResetVideoAspect();
             f4kExit();
             moviePlayerHome = null;
         }
@@ -7587,8 +7691,8 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             f4kPlaceOptions();
             try {
                 if (document.fullscreenElement) {
-                    // Vao toan man hinh thi xoay ngang luon nhu film4k
-                    if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function () { /* may khong cho xoay thi thoi */ });
+                    // Vao toan man hinh thi khoa dung chieu cua phim (doc/ngang)
+                    hmLockOrientation();
                 } else if (screen.orientation && screen.orientation.unlock) {
                     screen.orientation.unlock();
                 }
