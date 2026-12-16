@@ -6109,7 +6109,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 var o = document.getElementById('f4k-options');
                 if (o && !o.classList.contains('hidden')) return true;
                 var d = document.getElementById('add-dialog');
-                if (d && !d.classList.contains('hidden')) return true;
+                if (d && !d.classList.contains('pointer-events-none')) return true;
                 return false;
             }
             function paint() {
@@ -6124,6 +6124,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             function reset() { pull = 0; engaged = false; var el = getInd(); if (el) { el.style.transition = 'transform .25s ease, opacity .25s ease'; paint(); setTimeout(function () { if (el) el.style.transition = ''; }, 260); } }
             document.addEventListener('touchstart', function (e) {
                 if (e.touches.length !== 1 || blocked()) { engaged = false; return; }
+                if (e.target && e.target.closest && e.target.closest('#game-panel, #f4k-options, #add-dialog, #ptr-ind')) { engaged = false; return; }
                 scroller = activeScroller();
                 startY = e.touches[0].clientY; pull = 0; engaged = !!(scroller && scroller.scrollTop <= 0);
             }, { passive: true });
