@@ -1637,6 +1637,14 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
 .f4k-tv-head { padding: 16px 16px 4px; }
 .f4k-tv-title { font-size: 28px; font-weight: 800; color: #fff; }
 .f4k-tv-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.tv-empty { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 64px 20px 80px; }
+.tv-empty-ic { width: 64px; height: 64px; border-radius: 50%; background: #1d1d24; display: flex; align-items: center; justify-content: center; color: #9a9aa0; }
+.tv-empty-ic svg { width: 30px; height: 30px; }
+.tv-empty h3 { color: #fff; font-size: 19px; font-weight: 800; margin-top: 18px; }
+.tv-empty p { color: #9a9aa0; font-size: 14px; margin-top: 8px; max-width: 460px; line-height: 1.55; }
+.tv-empty-btns { display: flex; gap: 10px; margin-top: 22px; flex-wrap: wrap; justify-content: center; }
+.tv-empty-btns .iptv-add-btn { padding: 12px 22px; font-size: 14px; }
+.tv-empty-btn2 { background: #26272c; color: #fff; border: none; border-radius: 9px; padding: 12px 22px; font-size: 14px; font-weight: 700; cursor: pointer; }
 .f4k-tv-card { display: flex; align-items: center; gap: 12px; background: #1d1d24; border: 1px solid #2c2c34; border-radius: 16px; padding: 14px 16px; color: #fff; font-size: 15px; font-weight: 700; text-align: left; cursor: pointer; }
 .f4k-tv-card-ic { width: 40px; height: 40px; flex: none; border-radius: 11px; background: rgba(255,48,79,.22); color: #ff304f; display: flex; align-items: center; justify-content: center; }
 .f4k-tv-card-ic svg { width: 20px; height: 20px; }
@@ -2188,7 +2196,16 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                     <button class="f4k-tv-card" onclick="showMultiview()"><span class="f4k-tv-card-ic"><i data-lucide="layout-grid"></i></span><span class="f4k-tv-card-txt"><span class="f4k-tv-card-name">Xem nhiều kênh</span><span class="f4k-tv-card-sub">Tối đa 4 kênh</span></span></button>
                 </div>
             </div>
-            <div class="tv-layout flex flex-col landscape:flex-row h-full w-full gap-3 overflow-hidden box-border p-3">
+            <div id="tv-empty" class="tv-empty" style="display:none">
+                <span class="tv-empty-ic"><i data-lucide="tv"></i></span>
+                <h3>Chưa có kênh nào</h3>
+                <p>Bấm Xem Cơ Bản để xem ngay các kênh có sẵn, hoặc thêm danh sách IPTV của Thầy.</p>
+                <div class="tv-empty-btns">
+                    <button class="iptv-add-btn" onclick="iptvUserLoadPredefined('https://tinyurl.com/tvhm102')">Xem Cơ Bản</button>
+                    <button class="tv-empty-btn2" onclick="openAddDialog()">Thêm danh sách IPTV</button>
+                </div>
+            </div>
+            <div id="tv-layout" class="tv-layout flex flex-col landscape:flex-row h-full w-full gap-3 overflow-hidden box-border p-3">
 <!-- SIDEBAR -->
         <aside id="sidebar"
             class="order-2 landscape:order-1 flex-1 landscape:flex-none w-full landscape:w-[280px] lg:w-[320px] glass-panel rounded-3xl flex flex-col overflow-hidden transition-all duration-300 relative">
@@ -3275,6 +3292,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             renderCategoryTabs();
             filterChannels();
             showToast(`Đã tải thành công ${allChannels.length} kênh.`);
+            tvSyncEmpty();
             iptvSavePending(channels.length);
             const ivEl = document.getElementById('iptv-view');
             if (ivEl && ivEl.style.display !== 'none') backFromIptv();
@@ -3507,6 +3525,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
 
         async function clearList() {
             allChannels = [];
+            tvSyncEmpty();
             currentCategory = 'Tất cả';
             searchInput.value = '';
             renderCategoryTabs();
@@ -5646,7 +5665,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                     const si = document.getElementById('search-input');
                     if (si) si.value = '';
                     if (allChannels.length) filterChannels();
-                    else { showToast('Đang tải danh sách kênh...', 'success'); loadPredefinedUrl('https://tinyurl.com/tvhm102').catch(function () {}); }
+                    tvSyncEmpty();
                 }
                 return;
             }
@@ -5685,16 +5704,20 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 setMovieNavActive('tv');
                 tvSportsOnly = false;
                 currentCategory = 'Tất cả';
-                if (!allChannels.length) {
-                    showToast('Đang tải danh sách kênh...', 'success');
-                    loadPredefinedUrl('https://tinyurl.com/tvhm102').catch(function () {});
-                } else {
-                    filterChannels();
-                }
+                if (allChannels.length) filterChannels();
+                tvSyncEmpty();
                 if (window.lucide) lucide.createIcons();
             }
         }
 
+        function tvSyncEmpty() {
+            const empty = !allChannels.length;
+            const ep = document.getElementById('tv-empty');
+            const lay = document.getElementById('tv-layout');
+            if (ep) ep.style.display = empty ? '' : 'none';
+            if (lay) lay.style.display = empty ? 'none' : '';
+            if (window.lucide) lucide.createIcons();
+        }
         function tvFocusChannels() {
             const si = document.getElementById('search-input');
             const list = document.getElementById('channel-list');
@@ -6020,6 +6043,11 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             mvRenderPicker();
         }
         function mvSetCat(c) { mvCat = c; mvRenderPicker(); }
+        function mvLoadBaseChannels() {
+            const body = document.getElementById('mv-picker-body');
+            if (body) body.innerHTML = '<p class="mv-empty-txt">Đang tải danh sách kênh…</p>';
+            loadPredefinedUrl('https://tinyurl.com/tvhm102').then(function () { if (mvTab === 'tv') mvRenderPicker(); }).catch(function () {});
+        }
         async function mvPickIptvList(id) {
             mvIptvListId = id;
             mvIptvChannels = null;
@@ -6088,8 +6116,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             }
             if (!allChannels.length) {
                 if (cats) cats.innerHTML = '';
-                body.innerHTML = '<p class="mv-empty-txt">Đang tải danh sách kênh…</p>';
-                loadPredefinedUrl('https://tinyurl.com/tvhm102').then(function () { if (mvTab === 'tv') mvRenderPicker(); }).catch(function () {});
+                body.innerHTML = '<p class="mv-empty-txt">Chưa có kênh nào. Bấm nút dưới để tải kênh Xem Cơ Bản.</p><div style="text-align:center;padding-bottom:18px"><button class="iptv-add-btn" onclick="mvLoadBaseChannels()">Tải kênh Xem Cơ Bản</button></div>';
                 return;
             }
             if (cats) cats.innerHTML = mvCatChips(allChannels);
