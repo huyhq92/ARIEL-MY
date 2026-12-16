@@ -2422,7 +2422,9 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             </div>
                 </div>
             </div>
-<div id="multiview-view" style="display:none">
+
+        </div>
+        <div id="multiview-view" style="display:none">
             <div class="iptv-head">
                 <button class="f4k-back-btn" onclick="backFromMultiview()" title="Quay lại"><i data-lucide="chevron-left"></i></button>
                 <div class="iptv-head-txt">
@@ -2543,7 +2545,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
 
         </div>
     </div>
-        </div>
+
     </div>
 
 
@@ -6387,7 +6389,13 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
         }
         videoPlayer.addEventListener('waiting', function () {
             const sp = document.getElementById('f4k-spinner');
-            if (f4kActive && sp) { sp.classList.remove('hidden'); const t = sp.querySelector('p'); if (t) t.textContent = 'Đang mở…'; f4kArmOpenTimeout(); }
+            if (f4kActive && sp) { sp.classList.remove('hidden'); const t = sp.querySelector('p'); if (t) t.textContent = 'Đang mở…'; const r = sp.querySelector('.f4k-ring'); if (r) r.style.display = ''; f4kArmOpenTimeout(); }
+        });
+        videoPlayer.addEventListener('error', function () {
+            if (!f4kActive) return;
+            const sp = document.getElementById('f4k-spinner');
+            if (sp) { sp.classList.remove('hidden'); const r = sp.querySelector('.f4k-ring'); if (r) r.style.display = 'none'; const t = sp.querySelector('p'); if (t) t.textContent = 'Không mở được phim này. Thầy thử tập khác hoặc tải lại trang nhé.'; }
+            if (f4kOpenTimer) { clearTimeout(f4kOpenTimer); f4kOpenTimer = null; }
         });
         videoPlayer.addEventListener('ended', function () { if (f4kActive) { f4kSyncUI(); f4kShowControls(); } });
         videoPlayer.addEventListener('volumechange', function () { if (f4kActive) f4kSyncVolIcon(); });
