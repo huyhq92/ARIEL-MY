@@ -4902,7 +4902,9 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 let hlsNetworkRecoveries = 0;
                 let hlsProxyIdx = hlsProxyStart;
                 let hlsManifestOk = false;
+                let hlsFragOk = false;
                 hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => { hlsManifestOk = true; });
+                hlsInstance.on(Hls.Events.FRAG_LOADED, () => { hlsFragOk = true; });
 
                 hlsInstance.on(Hls.Events.ERROR, (event, data) => {
                     if (data.fatal) {
@@ -4911,7 +4913,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                                 console.warn('HLS network error, retrying...', data.details);
                                 // Chua lay duoc danh sach phat ma da loi mang: nhieu kha nang nguon chan
                                 // truc tiep, doi duong vong ngay thay vi thu lai nhieu lan
-                                if (!hlsManifestOk && hlsProxyIdx < HLS_PROXIES.length - 1) {
+                                if (!hlsFragOk && hlsProxyIdx < HLS_PROXIES.length - 1) {
                                     window.__hlsProxyNext = hlsProxyIdx + 1;
                                     showToast('Kênh này đang bị chặn trực tiếp, đang thử đường vòng…', 'warning');
                                     setTimeout(() => { if (currentPlayingUrl === url) playChannel(channel); }, 300);
