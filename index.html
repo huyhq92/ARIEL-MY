@@ -1593,6 +1593,46 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
 #main-player:fullscreen .f4k-icon-row { display: flex; }
 #main-player:fullscreen .f4k-bottom .f4k-bar-btn { display: none; }
 
+
+/* ===== Truyen hinh dien thoai kieu film4k 2026-12-16 ===== */
+.f4k-tv-titlerow { display: flex; align-items: center; justify-content: space-between; }
+.f4k-tv-addbtn { width: 42px; height: 42px; border-radius: 50%; background: #1d1d24; border: none; color: #ff304f; display: flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
+.f4k-tv-addbtn svg { width: 20px; height: 20px; }
+.tv-now { display: none; }
+.ch-num { display: none; }
+@media (max-width: 640px) {
+    #f4k.tv-mode .f4k-tv-head { padding: 14px 14px 2px; }
+    #f4k.tv-mode .f4k-tv-title { font-size: 26px; }
+    #f4k.tv-mode .f4k-tv-cards { margin-top: 12px; }
+    #f4k.tv-mode .tv-layout { padding: 10px 12px 12px; gap: 0; }
+    #f4k.tv-mode #main-wrap { margin: 0; }
+    #f4k.tv-mode #main-player { border-radius: 14px; overflow: hidden; }
+    #f4k.tv-mode #main-player:fullscreen { border-radius: 0; }
+    .tv-now { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+    .tv-now-logo { width: 64px; height: 48px; border-radius: 10px; background: #1d1d24; display: flex; align-items: center; justify-content: center; overflow: hidden; flex: none; color: #9a9aa0; }
+    .tv-now-logo img { width: 100%; height: 100%; object-fit: contain; }
+    .tv-now-logo svg { width: 22px; height: 22px; }
+    .tv-now-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .tv-now-name { color: #fff; font-size: 16px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tv-now-sub { color: #7aa7ff; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+    .tv-now-epg { width: 52px; height: 40px; border-radius: 10px; background: #1d1d24; border: none; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
+    .tv-now-epg svg { width: 20px; height: 20px; }
+    #f4k.tv-mode #category-tabs-box { background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; margin: 12px 0 0; }
+    #f4k.tv-mode #category-tabs { gap: 8px; }
+    #f4k.tv-mode #sidebar { background: transparent !important; border: none !important; box-shadow: none !important; margin: 4px 0 0; border-radius: 0; overflow: visible; }
+    #f4k.tv-mode .tv-side-headrow { display: none; }
+    #f4k.tv-mode #sidebar > div:first-child { border: none !important; background: transparent !important; padding: 8px 0 4px; }
+    #f4k.tv-mode #channel-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 10px; padding: 10px 0 16px; align-content: start; }
+    #f4k.tv-mode .channel-item { flex-direction: column; align-items: stretch; gap: 6px; padding: 0; border-radius: 12px; background: transparent !important; }
+    #f4k.tv-mode .channel-item .ch-logo { width: 100%; aspect-ratio: 16/10; background: #26272c; border: 1px solid #33333c; border-radius: 12px; position: relative; padding: 8px; }
+    #f4k.tv-mode .channel-item .ch-num { display: block; position: absolute; top: 5px; left: 7px; font-size: 11px; font-weight: 800; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.8); z-index: 2; }
+    #f4k.tv-mode .channel-item .ch-meta { flex: none; }
+    #f4k.tv-mode .channel-item .ch-meta h3 { font-size: 12.5px; color: #fff !important; }
+    #f4k.tv-mode .channel-item .ch-meta p { display: none; }
+    #f4k.tv-mode .channel-item .playing-indicator { position: absolute; top: 6px; right: 8px; margin: 0; z-index: 2; }
+    #f4k.tv-mode .channel-item.active .ch-logo { border-color: #ff304f; box-shadow: 0 0 0 1px #ff304f; }
+    #f4k.tv-mode .channel-item .active-glow { display: none; }
+}
 </style>
 
 <style>
@@ -2347,7 +2387,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
         <!-- TAB TRUYEN HINH (an mac dinh) -->
         <div id="tv-view" style="display:none">
             <div class="f4k-tv-head">
-                <h2 class="f4k-tv-title">Truyền hình</h2>
+                <div class="f4k-tv-titlerow"><h2 class="f4k-tv-title">Truyền hình</h2><button class="f4k-tv-addbtn" onclick="openAddDialog()" title="Thêm danh sách kênh"><i data-lucide="list-plus"></i></button></div>
                 <div class="f4k-tv-cards">
                     <button class="f4k-tv-card" onclick="showIptvPage()"><span class="f4k-tv-card-ic"><i data-lucide="list-video"></i></span><span class="f4k-tv-card-txt"><span class="f4k-tv-card-name">IPTV của tôi</span><span class="f4k-tv-card-sub">Danh sách của bạn</span></span></button>
                     <button class="f4k-tv-card" onclick="showMultiview()"><span class="f4k-tv-card-ic"><i data-lucide="layout-grid"></i></span><span class="f4k-tv-card-txt"><span class="f4k-tv-card-name">Xem nhiều kênh</span><span class="f4k-tv-card-sub">Tối đa 4 kênh</span></span></button>
@@ -2368,7 +2408,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             class="order-2 landscape:order-1 flex-1 landscape:flex-none w-full landscape:w-[280px] lg:w-[320px] glass-panel rounded-3xl flex flex-col overflow-hidden transition-all duration-300 relative">
             <!-- Sidebar Header -->
             <div class="p-4 border-b border-white/5 shrink-0 bg-white/[0.02]">
-                <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center justify-between mb-4 tv-side-headrow">
                     <div class="flex items-center gap-2.5">
                         <div
                             class="w-8 h-8 rounded-xl bg-indigo-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
@@ -2614,7 +2654,12 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                     </button>
                 </div>
             </main>
-<div id="category-tabs-box" class="glass-panel p-3 rounded-2xl shrink-0">
+<div id="tv-now" class="tv-now">
+                    <span class="tv-now-logo" id="tv-now-logo"><i data-lucide="tv"></i></span>
+                    <span class="tv-now-txt"><span class="tv-now-name" id="tv-now-name">Chưa chọn kênh</span><span class="tv-now-sub" id="tv-now-sub">Bấm một kênh bên dưới để xem</span></span>
+                    <button class="tv-now-epg" onclick="toggleEPG()" title="Lịch phát sóng"><i data-lucide="calendar-days"></i></button>
+                </div>
+                <div id="category-tabs-box" class="glass-panel p-3 rounded-2xl shrink-0">
                 <div id="category-tabs" class="flex gap-2 overflow-x-auto pb-1 custom-scrollbar no-scrollbar">
                     <!-- Tabs rendered by JS -->
                 </div>
@@ -3375,7 +3420,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             }
 
             const fragment = document.createDocumentFragment();
-            filtered.forEach((channel) => {
+            filtered.forEach((channel, chIdx) => {
                 const li = document.createElement('li');
                 const isPlaying = currentPlayingUrl === channel.url;
 
@@ -3387,10 +3432,11 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
 
                 li.innerHTML = `
                         ${isPlaying ? '<div class="active-glow"></div>' : ''}
-                        <div class="w-16 aspect-video shrink-0 bg-white/5 rounded-lg border border-white/5 flex items-center justify-center overflow-hidden">
+                        <div class="ch-logo w-16 aspect-video shrink-0 bg-white/5 rounded-lg border border-white/5 flex items-center justify-center overflow-hidden">
+                            <span class="ch-num">${chIdx + 1}</span>
                             ${logoHtml}
                         </div>
-                        <div class="flex-1 min-w-0">
+                        <div class="ch-meta flex-1 min-w-0">
                             <h3 class="text-xs font-semibold leading-tight truncate ${isPlaying ? 'text-indigo-400' : 'text-white/80'}">
                                 ${channel.name}
                             </h3>
@@ -3426,7 +3472,8 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             groups.forEach(group => {
                 const btn = document.createElement('button');
                 btn.className = `category-tab px-4 py-2 rounded-xl text-[10px] font-bold uppercase tracking-wider border border-white/5 ${currentCategory === group ? 'active' : 'bg-white/5 text-muted hover:bg-white/10'}`;
-                btn.innerText = group;
+                const cnt = group === 'Tất cả' ? allChannels.length : allChannels.filter(c => (c.group || 'Khác') === group).length;
+                btn.innerText = group + ' (' + cnt + ')';
                 btn.onclick = () => {
                     tvSportsOnly = false; // Bấm nhóm kênh thì thôi lọc Thể thao
                     currentCategory = group;
@@ -3631,7 +3678,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             emptyStateEl.style.display = 'none';
 
             const fragment = document.createDocumentFragment();
-            channels.forEach((channel) => {
+            channels.forEach((channel, chIdx) => {
                 const li = document.createElement('li');
                 const isPlaying = currentPlayingUrl === channel.url;
                 li.className = `channel-item relative flex items-center gap-3 p-2.5 rounded-2xl cursor-pointer select-none ${isPlaying ? 'active' : ''}`;
@@ -3650,10 +3697,11 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
 
                 li.innerHTML = `
                         ${isPlaying ? '<div class="active-glow"></div>' : ''}
-                        <div class="w-16 aspect-video shrink-0 bg-white/5 rounded-lg border border-white/5 flex items-center justify-center overflow-hidden">
+                        <div class="ch-logo w-16 aspect-video shrink-0 bg-white/5 rounded-lg border border-white/5 flex items-center justify-center overflow-hidden">
+                            <span class="ch-num">${chIdx + 1}</span>
                             ${logoHtml}
                         </div>
-                        <div class="flex-1 min-w-0">
+                        <div class="ch-meta flex-1 min-w-0">
                             <h3 class="text-xs font-semibold leading-tight truncate ${isPlaying ? 'text-indigo-400' : 'text-white/80'}">
                                 ${channel.name}
                             </h3>
@@ -4138,8 +4186,29 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
         }
 
         // Improved Play Channel
+        function tvNowUpdate(channel) {
+            const lg = document.getElementById('tv-now-logo');
+            const nm = document.getElementById('tv-now-name');
+            const sb = document.getElementById('tv-now-sub');
+            if (!nm) return;
+            window.__tvNowChannel = channel;
+            nm.textContent = channel.name || '';
+            if (lg) lg.innerHTML = channel.logo ? '<img src="' + channel.logo + '" alt="">' : '<i data-lucide="tv"></i>';
+            let sub = channel.group || '';
+            try {
+                const epgId = findEPGId(channel.id || channel.name);
+                if (epgId && epgData.has(epgId)) {
+                    const now = new Date();
+                    const p = epgData.get(epgId).find(x => x.start <= now && x.stop >= now);
+                    if (p) sub = p.title;
+                }
+            } catch (e) {}
+            if (sb) sb.textContent = sub;
+            if (window.lucide) lucide.createIcons();
+        }
         async function playChannel(channel) {
             selectedChannelId = channel.id || channel.name;
+            tvNowUpdate(channel);
             const epgBtn = document.getElementById('epg-toggle-btn');
             if (!isEPGPanelOpen && epgBtn) {
                 epgBtn.classList.remove('hidden'); // Show if panel is closed
