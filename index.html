@@ -4906,7 +4906,19 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => { hlsManifestOk = true; });
                 hlsInstance.on(Hls.Events.FRAG_LOADED, () => { hlsFragOk = true; });
 
+                let hlsRotated = false;
                 hlsInstance.on(Hls.Events.ERROR, (event, data) => {
+                    // Chua co hinh ma may chu tra loi chan (403/401) hoac loi tai danh sach muc:
+                    // doi duong vong ngay, khong cho thu lai nhieu lan
+                    if (!hlsFragOk && !hlsRotated && hlsProxyIdx < HLS_PROXIES.length - 1 &&
+                        (data.details === 'levelLoadError' || data.details === 'manifestLoadError' || data.details === 'fragLoadError' ||
+                         (data.response && (data.response.code === 403 || data.response.code === 401)))) {
+                        hlsRotated = true;
+                        window.__hlsProxyNext = hlsProxyIdx + 1;
+                        showToast('Kênh này đang bị chặn trực tiếp, đang thử đường vòng…', 'warning');
+                        setTimeout(() => { if (currentPlayingUrl === url) playChannel(channel); }, 300);
+                        return;
+                    }
                     if (data.fatal) {
                         switch (data.type) {
                             case Hls.ErrorTypes.NETWORK_ERROR:
