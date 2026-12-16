@@ -1703,6 +1703,43 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
     .f4k-bottom .f4k-dup-wide { display: none; }
 }
 </style>
+
+<style>
+/* ===== Sua theo anh Thầy gui 2026-12-16: thanh tren, banner, the phim, bang tuy chon ===== */
+@media (max-width: 1150px) {
+    .f4k-nav { position: static; transform: none; margin: 0 auto; }
+    .f4k-search { min-width: 150px; width: 195px; }
+    .movie-nav-btn { padding: 6px 11px; font-size: 12.5px; }
+    .f4k-logo { font-size: 18px; }
+}
+@media (max-width: 860px) {
+    .f4k-search { width: 138px; min-width: 118px; }
+    .movie-nav-btn { padding: 6px 8px; font-size: 12px; }
+    #f4k-topbar { gap: 8px; padding: 0 12px; }
+    .f4k-avatar-btn { padding: 0 12px; font-size: 12.5px; }
+}
+.movie-hero { height: min(72vh, 620px); min-height: 440px; }
+@media (max-width: 640px) {
+    .movie-hero { height: min(62vh, 560px); min-height: 420px; }
+}
+@media (min-width: 641px) {
+    .movie-card { width: min(172px, 15.5vw); }
+    .movie-top10-item .movie-card { width: min(168px, 15vw); }
+    .movie-top10-item { padding-left: min(42px, 4vw); }
+    .movie-top10-rank { font-size: min(122px, 11vw); }
+}
+.movie-row-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.movie-row-all { flex: none; background: none; border: none; color: #9a9aa0; font-size: 13px; font-weight: 600; cursor: pointer; padding: 4px 2px; }
+.movie-row-all:hover { color: #fff; }
+#f4k > .f4k-options { position: absolute; top: auto; left: auto; right: 18px; bottom: 18px; width: 372px; height: auto; max-height: 78dvh; border-radius: 16px; z-index: 90; border: 1px solid #26262e; box-shadow: 0 18px 50px rgba(0,0,0,.65); }
+@media (max-width: 640px) and (orientation: portrait) {
+    #f4k > .f4k-options { left: 0; right: 0; bottom: 0; width: auto; height: 62dvh; max-height: none; border-radius: 18px 18px 0 0; }
+}
+@media (max-width: 640px) and (orientation: landscape) {
+    #f4k > .f4k-options { right: 12px; bottom: 12px; width: 340px; max-height: 88dvh; }
+}
+#main-player:fullscreen .f4k-options { position: absolute; top: 0; right: 0; bottom: 0; left: auto; width: 372px; height: auto; max-height: none; border-radius: 0; z-index: 12; }
+</style>
 </head>
 
 <body class="selection:bg-indigo-500/30">
@@ -4689,7 +4726,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 } catch (e) { related = []; }
             }
             if (!related.length) { box.innerHTML = ''; return; }
-            box.innerHTML = movieRowHTML('Có thể bạn thích', related, movieTypeToList(m.type), 'Có thể bạn thích', 'related');
+            box.innerHTML = movieRowHTML('Có thể bạn thích', related, movieTypeToList(m.type), 'Có thể bạn thích', 'related', 'list', false);
             if (window.lucide) lucide.createIcons();
         }
 
@@ -4771,12 +4808,13 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             return s.indexOf('thể thao') >= 0 || s.indexOf('the thao') >= 0 || s.indexOf('sport') >= 0;
         }
 
-        function movieRowHTML(title, items, type, label, rowKey, kind) {
+        function movieRowHTML(title, items, type, label, rowKey, kind, showAll) {
             if (!items || !items.length) return '';
             const key = rowKey || type;
             const k = kind || 'list';
             return '<div class="mb-2">'
                 + '<div class="movie-row-head"><h3>' + esc(title) + '</h3>'
+                + (showAll === false ? '' : '<button class="movie-row-all" onclick="showMovieGrid(\'' + k + '\', \'' + type + '\', \'' + esc(label || title) + '\')">Xem tất cả ›</button>')
                 + '</div>'
                 + '<div class="movie-row-wrap"><div class="movie-row custom-scrollbar" id="movie-row-' + key + '">' + items.slice(0, 12).map(function (m) { return movieCardHTML(m); }).join('') + '</div>'
                 + '<button class="movie-row-next" onclick="movieRowScroll(\'' + key + '\', 1)" title="Xem tiếp">›</button></div></div>';
@@ -4877,30 +4915,30 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 renderMovieHero(moi.items);
                 renderMovieGenreChips();
                 let html = movieTop10RowHTML('Top 10 hôm nay', moi.items, 'phim-moi-cap-nhat', 'Top 10 hôm nay', 'top10-today');
-                html += movieRowHTML('Phim mới cập nhật', moi.items, 'phim-moi-cap-nhat', 'Mới cập nhật', 'moi');
                 html += movieRowHTML('Phim bộ mới cập nhật', bo.items, 'phim-bo', 'Phim bộ', 'bo');
                 html += movieRowHTML('Phim lẻ mới cập nhật', le.items, 'phim-le', 'Phim lẻ', 'le');
                 if (rowsEl) rowsEl.innerHTML = html;
                 if (window.lucide) lucide.createIcons();
                 // Hàng theo thể loại, tải thêm ở nền rồi nối vào cuối
                 const genreRows = [
-                    { slug: 'hanh-dong', label: 'Phim Hành Động' },
+                    { slug: 'hanh-dong', label: 'Action & Adventure' },
+                    { slug: 'tre-em', label: 'Kids' },
+                    { slug: 'bi-an', label: 'Phim Bí Ẩn' },
+                    { slug: 'chien-tranh', label: 'Phim Chiến Tranh' },
+                    { slug: 'chinh-kich', label: 'Phim Chính Kịch' },
+                    { slug: 'gia-dinh', label: 'Phim Gia Đình' },
+                    { slug: 'gia-tuong', label: 'Phim Giả Tưởng' },
                     { slug: 'kinh-di', label: 'Phim Kinh Dị' },
                     { slug: 'tinh-cam', label: 'Phim Tình Cảm' },
                     { slug: 'hai-huoc', label: 'Phim Hài Hước' },
-                    { slug: 'vien-tuong', label: 'Phim Viễn Tưởng' },
-                    { slug: 'chinh-kich', label: 'Phim Chính Kịch' },
+                    { slug: 'vien-tuong', label: 'Phim Khoa Học Viễn Tưởng' },
                     { slug: 'phieu-luu', label: 'Phim Phiêu Lưu' },
                     { slug: 'hoat-hinh', label: 'Phim Hoạt Hình' }
                 ];
-                const extra = await Promise.allSettled([
-                    movieList('phim-chieu-rap', 1)
-                ].concat(genreRows.map(function (g) { return movieTheLoai(g.slug, 1); })));
+                const extra = await Promise.allSettled(genreRows.map(function (g) { return movieTheLoai(g.slug, 1); }));
                 let extraHtml = '';
-                const rap = ok(extra[0]);
-                if (rap.items.length) extraHtml += movieRowHTML('Phim chiếu rạp', rap.items, 'phim-chieu-rap', 'Phim chiếu rạp', 'chieu-rap');
                 genreRows.forEach(function (g, i) {
-                    const r = ok(extra[i + 1]);
+                    const r = ok(extra[i]);
                     if (r.items.length) extraHtml += movieRowHTML(g.label, r.items, g.slug, g.label, 'genre-' + g.slug, 'the-loai');
                 });
                 if (extraHtml && rowsEl) { rowsEl.innerHTML += extraHtml; if (window.lucide) lucide.createIcons(); }
@@ -5476,8 +5514,22 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
         let f4kOptionsView = 'main';
         let f4kAspect = 'contain';
 
+        function f4kPlaceOptions() {
+            const o = document.getElementById('f4k-options');
+            if (!o) return;
+            if (document.fullscreenElement) {
+                const c = document.getElementById('f4k-controls');
+                if (c && o.parentElement !== c) c.appendChild(o);
+            } else {
+                const root = document.getElementById('f4k');
+                if (root && o.parentElement !== root) root.appendChild(o);
+            }
+        }
+        document.addEventListener('fullscreenchange', function () { f4kPlaceOptions(); if (f4kActive) f4kShowControls(); });
+
         function f4kEnter() {
             f4kActive = true;
+            f4kPlaceOptions();
             const c = document.getElementById('f4k-controls');
             if (c) c.classList.remove('hidden');
             try { videoPlayer.controls = false; } catch (e) { /* bo qua */ }
@@ -5549,7 +5601,8 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             c.classList.remove('idle');
             if (f4kHideTimer) clearTimeout(f4kHideTimer);
             f4kHideTimer = setTimeout(function () {
-                if (f4kActive && !videoPlayer.paused) c.classList.add('idle');
+                const optsT = document.getElementById('f4k-options');
+                if (f4kActive && !videoPlayer.paused && (!optsT || optsT.classList.contains('hidden'))) c.classList.add('idle');
             }, 3000);
         }
 
@@ -5797,6 +5850,15 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
         document.addEventListener('DOMContentLoaded', function () {
             const c = document.getElementById('f4k-controls');
             if (!c) return;
+            document.addEventListener('click', function (e) {
+                if (!f4kActive) return;
+                const opts = document.getElementById('f4k-options');
+                if (!opts || opts.classList.contains('hidden')) return;
+                if (opts.contains(e.target)) return;
+                if (e.target.closest && e.target.closest('[onclick*="f4kOpenOptions"]')) return;
+                if (c.contains(e.target)) return; // vung trinh phat tu dong bang o tren
+                f4kCloseOptions();
+            });
             c.addEventListener('pointermove', function () { if (f4kActive) f4kShowControls(); });
             c.addEventListener('click', function (e) {
                 if (!f4kActive) return;
