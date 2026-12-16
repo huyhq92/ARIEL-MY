@@ -4640,10 +4640,22 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 const DASH_PROXIES = ['https://duongvong.huyhq-mobi.workers.dev/?', 'https://corsproxy.site/?', 'https://api.codetabs.com/v1/proxy?quest=', 'https://api.allorigins.win/raw?url='];
                 let dashProxyIdx = -1;
                 try {
+                    shakaInstance.configure({
+                        streaming: { retryParameters: { maxAttempts: 4, baseDelay: 1000, backoffFactor: 2, fuzzFactor: 0.5, timeout: 15000 } },
+                        manifest: { retryParameters: { maxAttempts: 4, baseDelay: 1000, backoffFactor: 2, fuzzFactor: 0.5, timeout: 15000 } }
+                    });
+                } catch (e) { /* bo qua */ }
+                const channelUa = (channel.props && (channel.props['http-user-agent'] || channel.props['user-agent'])) || '';
+                try {
                     shakaInstance.getNetworkingEngine().registerRequestFilter((type, request) => {
                         if (dashProxyIdx >= 0) {
                             const px = DASH_PROXIES[dashProxyIdx];
-                            request.uris = request.uris.map(u => px + encodeURIComponent(u));
+                            request.uris = request.uris.map(u => {
+                                if (channelUa && px.indexOf('duongvong.huyhq-mobi.workers.dev') !== -1) {
+                                    return 'https://duongvong.huyhq-mobi.workers.dev/?u=' + encodeURIComponent(u) + '&ua=' + encodeURIComponent(channelUa);
+                                }
+                                return px + encodeURIComponent(u);
+                            });
                         }
                     });
                 } catch (e) { /* bo qua */ }
