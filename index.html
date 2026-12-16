@@ -1756,6 +1756,162 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
 #main-player:fullscreen video { width: 100%; height: 100%; }
 .f4k-fs-head button { padding: 10px 12px; margin: -6px 0 -6px -8px; }
 </style>
+
+<style>
+/* ===== Sua theo anh Thầy 2026-12-16 (2): nut bam co tac dung, trang chi tiet + xem + IPTV + nhieu kenh ===== */
+/* Bang tuy chon: lop phu giua man hinh, khong the bi che */
+.f4k-options, #f4k > .f4k-options, #main-player:fullscreen .f4k-options { position: fixed; inset: 0; top: 0; left: 0; right: 0; bottom: 0; width: auto; height: auto; max-height: none; background: rgba(0,0,0,.72); z-index: 300; display: flex; align-items: center; justify-content: center; padding: 18px; border: none; border-radius: 0; box-shadow: none; }
+.f4k-options.hidden { display: none; }
+.f4k-options-card { background: #111114; border: 1px solid #2a2a30; border-radius: 16px; width: 100%; max-width: 480px; max-height: 82dvh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,.7); }
+@media (max-width: 640px) and (orientation: portrait) {
+    .f4k-options { align-items: flex-end; padding: 0; }
+    .f4k-options-card { max-width: none; max-height: 62dvh; border-radius: 18px 18px 0 0; }
+}
+/* Hang nut co chu kieu film4k may tinh */
+.f4k-icon-row { bottom: 56px; gap: 6px; }
+.f4k-pill-btn { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 13px; border-radius: 999px; background: rgba(28,29,33,.9); border: 1px solid rgba(255,255,255,.08); color: #fff; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.f4k-pill-btn svg { width: 16px; height: 16px; }
+.f4k-pill-btn:hover { background: rgba(48,49,56,.95); }
+@media (max-width: 900px) { .f4k-pill-btn span { display: none; } .f4k-pill-btn { padding: 0 10px; } .f4k-vol-range { display: none; } }
+.f4k-bottom .f4k-mob-btn { display: none; }
+@media (max-width: 640px) { .f4k-bottom .f4k-mob-btn { display: flex; } }
+/* Ten phim trong trinh phat (may tinh) */
+.f4k-player-title { position: absolute; top: 14px; left: 16px; right: 150px; font-size: 19px; font-weight: 700; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: opacity .3s ease; pointer-events: none; z-index: 6; }
+.f4k-controls.idle .f4k-player-title { opacity: 0; }
+@media (max-width: 640px) { .f4k-player-title { display: none; } }
+@media (min-width: 641px) { .f4k-pip-btn { display: none; } }
+#main-player:fullscreen .f4k-player-title { display: none; }
+/* Trang xem: trinh phat 1100 giua trang, hang quay lai sat le trai */
+#movie-watch { max-width: none; padding: 88px 0 52px; }
+.f4k-watch-topbar { padding: 0 64px; }
+.movie-watch-layout { max-width: 1100px; margin: 0 auto; padding: 0 16px; }
+.f4k-detail-card { max-width: 1100px; margin: 18px auto 0; width: calc(100% - 32px); }
+@media (max-width: 900px) {
+    #movie-watch { padding: 14px 0 40px; }
+    .f4k-watch-topbar { padding: 0 16px; }
+    .movie-watch-layout { max-width: none; padding: 0; }
+}
+/* Avatar tron do HM */
+.f4k-avatar-btn { width: 38px; height: 38px; padding: 0; border-radius: 50%; background: var(--f4k-red); border: none; color: #fff; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex: none; }
+/* Trang chi tiet kieu film4k may tinh */
+.f4k-detail-top { position: relative; }
+.f4k-detail-hero { height: 600px; }
+.f4k-detail-shade { background: linear-gradient(0deg, #000 4%, rgba(0,0,0,.55) 42%, rgba(0,0,0,.18) 78%, rgba(0,0,0,.35) 100%), linear-gradient(90deg, rgba(0,0,0,.6), rgba(0,0,0,0) 62%); }
+.f4k-detail-head { position: absolute; left: 64px; right: 64px; bottom: 24px; top: auto; display: grid; grid-template-columns: 260px 1fr; grid-template-areas: "poster right" "poster mid"; column-gap: 26px; align-items: end; z-index: 4; }
+.f4k-detail-poster { grid-area: poster; width: 260px; align-self: end; }
+.f4k-detail-right { grid-area: right; min-width: 0; }
+.f4k-detail-mid { grid-area: mid; min-width: 0; }
+.f4k-detail-audiosub { font-size: 13px; color: #bdbdc2; margin-top: 10px; }
+.f4k-detail-desc { max-width: 640px; }
+.f4k-detail-actions { margin-top: 18px; }
+.f4k-detail-body { max-width: none; margin: 0; padding: 6px 64px 52px; }
+.f4k-detail-back { display: none; }
+@media (min-width: 901px) {
+    .f4k-open-app { display: none; }
+    .f4k-xem-them { display: none; }
+    .f4k-detail-primary { flex: none; min-width: 190px; padding: 0 26px; }
+}
+@media (max-width: 900px) {
+    .f4k-detail-hero { height: 300px; }
+    .f4k-detail-back { display: flex; top: 14px; left: 14px; }
+    .f4k-detail-head { position: relative; left: auto; right: auto; bottom: auto; margin: -76px 16px 0; grid-template-columns: 108px 1fr; grid-template-areas: "poster right" "mid mid"; column-gap: 14px; }
+    .f4k-detail-poster { width: 108px; }
+    .f4k-detail-mid { margin-top: 14px; }
+    .f4k-detail-body { padding: 18px 16px 36px; }
+    .f4k-detail-iconbtn .btn-label { display: none; }
+    .f4k-detail-iconbtn { width: 54px; padding: 0; justify-content: center; }
+    .f4k-dl-btn { display: none; }
+}
+/* Phim lien quan: anh ngang 16:9 */
+.f4k-related-title { font-size: 20px; font-weight: 800; color: #fff; margin: 26px 0 12px; }
+.f4k-related-row { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px; }
+.f4k-related-card { flex: none; width: 240px; background: none; border: none; text-align: left; cursor: pointer; padding: 0; }
+.f4k-related-thumb { position: relative; display: block; aspect-ratio: 16/9; border-radius: 10px; overflow: hidden; background: #17181c; }
+.f4k-related-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.f4k-related-badge { position: absolute; top: 6px; background: rgba(0,0,0,.72); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 5px; }
+.f4k-related-badge.tl { left: 6px; }
+.f4k-related-badge.tr { right: 6px; }
+.f4k-related-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; font-weight: 600; color: #fff; margin-top: 7px; }
+.f4k-related-year { display: block; font-size: 11px; color: #9a9aa0; margin-top: 2px; }
+@media (max-width: 900px) { .f4k-related-card { width: 190px; } }
+/* The Truyen hinh co chu phu */
+.f4k-tv-card-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.f4k-tv-card-name { font-size: 15px; font-weight: 700; color: #fff; }
+.f4k-tv-card-sub { font-size: 12px; font-weight: 500; color: #9a9aa0; }
+/* Trang IPTV cua toi + Xem nhieu kenh */
+#iptv-view, #multiview-view { flex: 1; min-height: 0; overflow-y: auto; background: #000; padding: 18px 64px 40px; }
+.iptv-head { display: flex; align-items: center; gap: 12px; }
+.iptv-head-txt { flex: 1; min-width: 0; }
+.iptv-title { font-size: 26px; font-weight: 800; color: #fff; }
+.iptv-sub { font-size: 13px; color: #9a9aa0; margin-top: 2px; }
+.iptv-add-btn { display: inline-flex; align-items: center; gap: 6px; background: var(--f4k-red); color: #fff; border: none; border-radius: 10px; padding: 11px 18px; font-size: 14px; font-weight: 700; cursor: pointer; flex: none; }
+.iptv-add-btn svg { width: 16px; height: 16px; }
+.iptv-add-btn.big { padding: 13px 26px; font-size: 15px; }
+.iptv-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 90px 20px 60px; gap: 10px; }
+.iptv-empty-ic { color: #6d6d74; }
+.iptv-empty-ic svg { width: 44px; height: 44px; }
+.iptv-empty h3 { font-size: 20px; font-weight: 800; color: #fff; }
+.iptv-empty p { font-size: 14px; color: #bdbdc2; max-width: 420px; line-height: 1.6; }
+.iptv-lists { display: flex; flex-direction: column; gap: 10px; margin-top: 22px; max-width: 760px; }
+.iptv-list-card { display: flex; align-items: center; gap: 12px; background: #1d1d24; border: 1px solid #2c2c34; border-radius: 16px; padding: 14px 16px; color: #fff; width: 100%; text-align: left; }
+.iptv-list-card.as-btn { cursor: pointer; }
+.iptv-list-txt { flex: 1; min-width: 0; }
+.iptv-list-name { font-size: 15px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.iptv-list-sub { font-size: 12px; color: #9a9aa0; margin-top: 2px; }
+.iptv-open-btn { background: var(--f4k-red); color: #fff; border: none; border-radius: 9px; padding: 9px 16px; font-size: 13px; font-weight: 700; cursor: pointer; flex: none; }
+.iptv-del-btn { width: 38px; height: 38px; flex: none; border: none; background: #26272c; color: #fff; border-radius: 9px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.iptv-del-btn svg { width: 17px; height: 17px; }
+.mv-icon-btn { width: 42px; height: 42px; flex: none; border: none; border-radius: 50%; background: #26272c; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.mv-icon-btn svg { width: 19px; height: 19px; }
+.mv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; max-width: 1250px; margin-left: auto; margin-right: auto; }
+.mv-grid.focus { grid-template-columns: 2fr 1fr; }
+.mv-grid.focus .mv-slot:first-child { grid-row: span 3; aspect-ratio: auto; }
+.mv-slot { position: relative; aspect-ratio: 16/9; border-radius: 14px; overflow: hidden; background: #17181c; border: 1px solid #26262e; }
+.mv-slot.empty { border: 1.5px dashed #3a3a42; background: #141419; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer; width: 100%; }
+.mv-slot.empty:hover { border-color: #55555f; }
+.mv-plus { width: 44px; height: 44px; border-radius: 50%; background: #26272c; display: flex; align-items: center; justify-content: center; color: #fff; }
+.mv-plus svg { width: 22px; height: 22px; }
+.mv-slot-txt { font-size: 14px; font-weight: 600; }
+.mv-slot-sub { font-size: 12px; color: #9a9aa0; }
+.mv-slot.filled { cursor: pointer; }
+.mv-slot.filled.active { border-color: var(--f4k-red); box-shadow: 0 0 0 1px var(--f4k-red); }
+.mv-slot video { width: 100%; height: 100%; object-fit: contain; background: #000; display: block; }
+.mv-slot-name { position: absolute; left: 10px; bottom: 10px; background: rgba(0,0,0,.7); color: #fff; font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 7px; max-width: 70%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mv-slot-status { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); color: #bdbdc2; font-size: 13px; font-weight: 600; pointer-events: none; }
+.mv-slot-btns { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; }
+.mv-slot-btns button { width: 32px; height: 32px; border: none; border-radius: 50%; background: rgba(0,0,0,.65); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.mv-slot-btns svg { width: 15px; height: 15px; }
+.mv-note { font-size: 13px; color: #9a9aa0; margin-top: 14px; }
+.mv-picker { position: fixed; inset: 0; z-index: 290; background: rgba(0,0,0,.72); display: flex; align-items: center; justify-content: center; padding: 18px; }
+.mv-picker.hidden { display: none; }
+.mv-picker-card { background: #111114; border: 1px solid #2a2a30; border-radius: 18px; width: 100%; max-width: 760px; max-height: 88dvh; display: flex; flex-direction: column; overflow: hidden; }
+.mv-picker-head { display: flex; align-items: center; gap: 10px; padding: 18px 20px 10px; }
+.mv-picker-head h3 { flex: 1; font-size: 20px; font-weight: 800; color: #fff; }
+.mv-picker-tabs { display: flex; gap: 6px; margin: 4px 20px 0; background: #1d1d24; border-radius: 10px; padding: 4px; }
+.mv-tab { flex: 1; background: none; border: none; color: #bdbdc2; font-size: 14px; font-weight: 700; padding: 9px 0; border-radius: 8px; cursor: pointer; }
+.mv-tab.active { background: #33333c; color: #fff; }
+.mv-picker-search { display: flex; align-items: center; gap: 8px; margin: 12px 20px 0; background: #1d1d24; border: 1px solid #2c2c34; border-radius: 10px; padding: 0 12px; height: 44px; }
+.mv-picker-search svg { width: 17px; height: 17px; color: #9a9aa0; flex: none; }
+.mv-picker-search input { flex: 1; min-width: 0; background: none; border: none; outline: none; color: #fff; font-size: 14px; }
+.mv-picker-cats { display: flex; gap: 8px; overflow-x: auto; padding: 12px 20px 4px; }
+.mv-cat { flex: none; background: #26272c; border: none; color: #e8e8ea; font-size: 12.5px; font-weight: 600; padding: 8px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+.mv-cat.active { background: var(--f4k-red); color: #fff; }
+.mv-picker-body { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 20px 20px; }
+.mv-ch-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 12px; }
+.mv-ch-card { background: none; border: none; text-align: left; cursor: pointer; padding: 0; }
+.mv-ch-thumb { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 16/9; background: #23232b; border-radius: 10px; overflow: hidden; }
+.mv-ch-thumb img { max-width: 86%; max-height: 86%; object-fit: contain; }
+.mv-ch-initial { font-size: 22px; font-weight: 800; color: #9a9aa0; }
+.mv-ch-num { position: absolute; top: 5px; left: 5px; background: rgba(0,0,0,.75); color: #fff; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 5px; }
+.mv-ch-name { display: block; font-size: 13px; font-weight: 600; color: #fff; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mv-empty-txt { font-size: 14px; color: #9a9aa0; text-align: center; padding: 26px 10px; }
+@media (max-width: 900px) {
+    #iptv-view, #multiview-view { padding: 14px 16px 90px; }
+    .mv-ch-grid { grid-template-columns: repeat(2, 1fr); }
+    .mv-picker { padding: 0; align-items: flex-end; }
+    .mv-picker-card { max-width: none; max-height: 92dvh; border-radius: 18px 18px 0 0; }
+}
+</style>
 </head>
 
 <body class="selection:bg-indigo-500/30">
