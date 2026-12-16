@@ -4357,7 +4357,8 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
 
             // --- Resolve proxy URL (dùng XHR + Blob URL) ---
             let resolvedUrl = url;
-            const needsResolve = url.includes('.php') || url.includes('vietanhtv') || url.includes('tv360') || url.includes('vieon') || url.includes('hoiquan') || url.includes('/play/') || url.includes('dpdns.org');
+            const dashWithUa = channel.props && channel.props['inputstream.adaptive.manifest_type'] === 'mpd' && (channel.props['http-user-agent'] || channel.props['user-agent']);
+            const needsResolve = !dashWithUa && (url.includes('.php') || url.includes('vietanhtv') || url.includes('tv360') || url.includes('vieon') || url.includes('hoiquan') || url.includes('/play/') || url.includes('dpdns.org'));
             if (needsResolve) {
                 if (resolveEnabled) {
                     // === CHẾ ĐỘ BẬT: Fetch + parse response để tìm stream URL ===
@@ -4646,11 +4647,16 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                     });
                 } catch (e) { /* bo qua */ }
                 const channelUa = (channel.props && (channel.props['http-user-agent'] || channel.props['user-agent'])) || '';
+                // Kenh co yeu cau ten trinh duyet rieng thi trinh duyet khong gui truc tiep duoc,
+                // di thang duong vong ngay tu dau cho nhanh, khoi cho thu truc tiep bi chan
+                if (channelUa) dashProxyIdx = 0;
                 try {
                     shakaInstance.getNetworkingEngine().registerRequestFilter((type, request) => {
                         if (dashProxyIdx >= 0) {
                             const px = DASH_PROXIES[dashProxyIdx];
                             request.uris = request.uris.map(u => {
+                                // Dia chi da di qua duong vong roi thi giu nguyen, tranh boc hai lop khi thu lai
+                                try { if (new URL(u).hostname === new URL(px).hostname) return u; } catch (e) { /* bo qua */ }
                                 if (channelUa && px.indexOf('duongvong.huyhq-mobi.workers.dev') !== -1) {
                                     return 'https://duongvong.huyhq-mobi.workers.dev/?u=' + encodeURIComponent(u) + '&ua=' + encodeURIComponent(channelUa);
                                 }
