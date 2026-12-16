@@ -4879,7 +4879,8 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 let hlsErrorRecoveries = 0;
                 let hlsNetworkRecoveries = 0;
                 const HLS_PROXIES = ['https://corsproxy.site/?', 'https://api.codetabs.com/v1/proxy?quest=', 'https://api.allorigins.win/raw?url='];
-                let hlsProxyIdx = -1;
+                let hlsProxyIdx = (typeof window.__hlsProxyNext === 'number') ? window.__hlsProxyNext : -1;
+                window.__hlsProxyNext = undefined;
                 let hlsManifestOk = false;
                 hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => { hlsManifestOk = true; });
                 hlsInstance.config.xhrSetup = (xhr, u) => {
@@ -4894,10 +4895,9 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                                 // Chua lay duoc danh sach phat ma da loi mang: nhieu kha nang nguon chan
                                 // truc tiep, doi duong vong ngay thay vi thu lai nhieu lan
                                 if (!hlsManifestOk && hlsProxyIdx < HLS_PROXIES.length - 1) {
-                                    hlsProxyIdx++;
-                                    hlsNetworkRecoveries = 0;
+                                    window.__hlsProxyNext = hlsProxyIdx + 1;
                                     showToast('Kênh này đang bị chặn trực tiếp, đang thử đường vòng…', 'warning');
-                                    hlsInstance.startLoad();
+                                    setTimeout(() => { if (currentPlayingUrl === url) playChannel(channel); }, 300);
                                     break;
                                 }
                                 if (currentPlayingIsMovie && data.response && data.response.code === 404) {
@@ -4918,10 +4918,9 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                                     if (spM) spM.classList.add('hidden');
                                     showToast('Không mở được phim này lúc này. Thầy thử tập khác hoặc chọn phim khác nhé.', 'error');
                                 } else if (hlsProxyIdx < HLS_PROXIES.length - 1) {
-                                    hlsProxyIdx++;
-                                    hlsNetworkRecoveries = 0;
+                                    window.__hlsProxyNext = hlsProxyIdx + 1;
                                     showToast('Kênh này đang bị chặn trực tiếp, đang thử đường vòng…', 'warning');
-                                    hlsInstance.startLoad();
+                                    setTimeout(() => { if (currentPlayingUrl === url) playChannel(channel); }, 300);
                                 } else {
                                     showToast('Lỗi mạng kéo dài, đang tải lại luồng...', 'warning');
                                     setTimeout(() => { if (currentPlayingUrl === url) playChannel(channel); }, 5000);
