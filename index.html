@@ -1721,6 +1721,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
 .f4k-search-clear { background: #33333c; border: none; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; font-size: 16px; line-height: 1; flex: none; font-family: inherit; }
 .f4k-search-clear svg { width: 15px; height: 15px; }
 .f4k-search-clear.hidden { display: none; }
+#movie-list-searchbar { position: relative; }
 .f4k-suggest { position: absolute; top: calc(100% + 8px); left: 0; right: 0; background: #141419; border: 1px solid #2e2e36; border-radius: 14px; padding: 6px; z-index: 120; box-shadow: 0 18px 44px rgba(0,0,0,.7); max-height: 380px; overflow-y: auto; }
 .f4k-suggest.hidden { display: none; }
 .f4k-suggest button { display: flex; width: 100%; align-items: baseline; gap: 8px; background: none; border: none; color: #e8e8ea; font-size: 13.5px; font-weight: 600; padding: 9px 10px; border-radius: 9px; cursor: pointer; text-align: left; font-family: inherit; }
@@ -2217,6 +2218,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
         <div id="movie-list-searchbar" class="f4k-search-bar hidden" style="margin-top:16px">
             <i data-lucide="search"></i>
             <input type="text" id="movie-list-search-input" placeholder="Tìm phim, diễn viên..." autocomplete="off" onkeydown="if(event.key==='Enter') submitListSearch()" oninput="listSearchTyping()">
+            <div id="movie-list-suggest" class="f4k-suggest hidden"></div>
         </div>
         <div class="f4k-list-filters" id="movie-list-filters"></div>
         <div class="f4k-list-countrow"><span class="f4k-list-count" id="movie-list-count"></span></div>
@@ -5627,7 +5629,8 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
         }
         async function listLoad() {
             const st = listState;
-            if (!st || st.loading) return;
+            if (!st) return;
+            if (st.loading) { st.pendingReload = true; return; }
             st.loading = true;
             listRenderSkeleton();
             try {
@@ -5661,6 +5664,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             }
             st.loading = false;
             listRender();
+            if (st.pendingReload) { st.pendingReload = false; listLoad(); }
         }
         function listResetAndLoad() {
             const st = listState;
@@ -5749,6 +5753,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             if (window.lucide) lucide.createIcons();
         }
         function submitListSearch() {
+            hideListSuggest();
             const inp = document.getElementById('movie-list-search-input');
             const kw = (inp && inp.value || '').trim();
             listState.kw = kw;
@@ -5758,9 +5763,32 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             listResetAndLoad();
         }
         let listSearchTimer = null;
+        let listSuggestTimer = null;
+        function hideListSuggest() {
+            const el = document.getElementById('movie-list-suggest');
+            if (el) el.classList.add('hidden');
+        }
         function listSearchTyping() {
             if (listSearchTimer) clearTimeout(listSearchTimer);
             listSearchTimer = setTimeout(submitListSearch, 650);
+            const inp = document.getElementById('movie-list-search-input');
+            const kw = (inp && inp.value || '').trim();
+            if (listSuggestTimer) clearTimeout(listSuggestTimer);
+            if (kw.length < 2) { hideListSuggest(); return; }
+            listSuggestTimer = setTimeout(async function () {
+                try {
+                    const res = await movieFetch(PHIMAPI_BASE + '/v1/api/tim-kiem?keyword=' + encodeURIComponent(kw) + '&page=1&limit=10').then(movieParseList);
+                    const el = document.getElementById('movie-list-suggest');
+                    if (!el) return;
+                    const items = res.items || [];
+                    if (!items.length) { el.innerHTML = '<button disabled style="cursor:default">Không tìm thấy phim nào</button>'; el.classList.remove('hidden'); return; }
+                    el.innerHTML = items.map(function (m) {
+                        if (m && m.slug) movieCardCache[m.slug] = m;
+                        return '<button onclick="hideListSuggest();openMovieDetail(\'' + esc(m.slug) + '\')"><span class="sg-name">' + esc(m.name || '') + '</span><span class="sg-meta">' + esc(String(m.year || '')) + ' · ' + (movieIsSeries(m) ? 'Phim bộ' : 'Phim lẻ') + '</span></button>';
+                    }).join('');
+                    el.classList.remove('hidden');
+                } catch (e) { hideListSuggest(); }
+            }, 280);
         }
 
         function setMovieNavActive(nav) {
@@ -7339,6 +7367,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
         }
         document.addEventListener('click', function (e) {
             if (!e.target.closest || !e.target.closest('.f4k-search')) hideHeaderSuggest();
+            if (!e.target.closest || !e.target.closest('#movie-list-searchbar')) hideListSuggest();
             if (!e.target.closest || !e.target.closest('.f4k-list-fwrap')) { if (listState && listState.openMenu) { listState.openMenu = ''; listRenderFilters(); } }
             if (!e.target.closest || (!e.target.closest('#f4k-accmenu') && !e.target.closest('.f4k-avatar-btn'))) closeAccountMenu();
         });
