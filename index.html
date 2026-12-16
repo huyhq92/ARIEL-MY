@@ -3609,9 +3609,9 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             const isLocal = !urlInput.startsWith('http');
             const proxies = isLocal ? [''] : [
                 '', // 1: Thử trực tiếp đầu tiên (Phù hợp Github)
-                'https://api.allorigins.win/raw?url=', // 2: Proxy Allorigins
-                'https://api.codetabs.com/v1/proxy?quest=', // 3: Proxy Codetabs
-                'https://corsproxy.io/?url=', // 4: Proxy Corsproxy
+                'https://corsproxy.site/?', // 2: di qua duoc ca link rut gon va nguon chan
+                'https://api.allorigins.win/raw?url=', // 3: Proxy Allorigins
+                'https://api.codetabs.com/v1/proxy?quest=', // 4: Proxy Codetabs
             ];
 
             let success = false;
@@ -4635,19 +4635,21 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                     }
                 }
 
-                let dashProxyMode = false;
+                const DASH_PROXIES = ['https://corsproxy.site/?', 'https://api.codetabs.com/v1/proxy?quest=', 'https://api.allorigins.win/raw?url='];
+                let dashProxyIdx = -1;
                 try {
                     shakaInstance.getNetworkingEngine().registerRequestFilter((type, request) => {
-                        if (dashProxyMode) {
-                            request.uris = request.uris.map(u => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u));
+                        if (dashProxyIdx >= 0) {
+                            const px = DASH_PROXIES[dashProxyIdx];
+                            request.uris = request.uris.map(u => px + encodeURIComponent(u));
                         }
                     });
                 } catch (e) { /* bo qua */ }
                 shakaInstance.addEventListener('error', (event) => {
                     console.error('Shaka Error:', event.detail);
                     const d = event.detail || {};
-                    if (!dashProxyMode && (d.code === 1002 || d.category === 1) && currentPlayingUrl === url) {
-                        dashProxyMode = true;
+                    if ((d.code === 1002 || d.category === 1) && currentPlayingUrl === url && dashProxyIdx < DASH_PROXIES.length - 1) {
+                        dashProxyIdx++;
                         showToast('Kênh này đang bị chặn trực tiếp, đang thử đường vòng…', 'warning');
                         shakaInstance.load(resolvedUrl).then(() => videoPlayer.play()).catch(() => {});
                     }
@@ -4710,10 +4712,12 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                     }
                 } catch (e) {
                     let dashOk = false;
-                    if (!dashProxyMode && (e.code === 1002 || e.category === 1)) {
-                        dashProxyMode = true;
+                    if (e.code === 1002 || e.category === 1) {
                         showToast('Kênh này đang bị chặn trực tiếp, đang thử đường vòng…', 'warning');
-                        try { await shakaInstance.load(resolvedUrl); videoPlayer.play(); dashOk = true; } catch (e2) { /* van loi */ }
+                        while (!dashOk && dashProxyIdx < DASH_PROXIES.length - 1) {
+                            dashProxyIdx++;
+                            try { await shakaInstance.load(resolvedUrl); videoPlayer.play(); dashOk = true; } catch (e2) { /* thu duong khac */ }
+                        }
                     }
                     if (!dashOk) {
                         loadingOverlay.classList.add('hidden');
@@ -4874,9 +4878,10 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 });
                 let hlsErrorRecoveries = 0;
                 let hlsNetworkRecoveries = 0;
-                let hlsProxyMode = false;
+                const HLS_PROXIES = ['https://corsproxy.site/?', 'https://api.codetabs.com/v1/proxy?quest=', 'https://api.allorigins.win/raw?url='];
+                let hlsProxyIdx = -1;
                 hlsInstance.config.xhrSetup = (xhr, u) => {
-                    if (hlsProxyMode) xhr.open('GET', 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u), true);
+                    if (hlsProxyIdx >= 0) xhr.open('GET', HLS_PROXIES[hlsProxyIdx] + encodeURIComponent(u), true);
                 };
 
                 hlsInstance.on(Hls.Events.ERROR, (event, data) => {
@@ -4901,8 +4906,8 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                                     const spM = document.getElementById('f4k-spinner');
                                     if (spM) spM.classList.add('hidden');
                                     showToast('Không mở được phim này lúc này. Thầy thử tập khác hoặc chọn phim khác nhé.', 'error');
-                                } else if (!hlsProxyMode) {
-                                    hlsProxyMode = true;
+                                } else if (hlsProxyIdx < HLS_PROXIES.length - 1) {
+                                    hlsProxyIdx++;
                                     hlsNetworkRecoveries = 0;
                                     showToast('Kênh này đang bị chặn trực tiếp, đang thử đường vòng…', 'warning');
                                     hlsInstance.startLoad();
