@@ -2216,7 +2216,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
     <div id="f4k-accmenu" class="f4k-accmenu hidden">
         <div class="f4k-accmenu-head">
             <div class="f4k-account-avatar" style="width:38px;height:38px;font-size:13px">HM</div>
-            <div><p style="color:#fff;font-size:14px;font-weight:800">Tài khoản của HUY</p><span class="f4k-free-badge">Cá nhân</span></div>
+            <div><p style="color:#fff;font-size:14px;font-weight:800">Tài khoản của Thầy</p><span class="f4k-free-badge">Cá nhân</span></div>
         </div>
         <button onclick="showMovieAccount()"><i data-lucide="user"></i> Tài khoản</button>
         <button onclick="showMovieHistory()"><i data-lucide="history"></i> Lịch sử xem</button>
@@ -2330,9 +2330,9 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             <div style="display:flex;align-items:center;gap:14px">
                 <div class="f4k-account-avatar">HM</div>
                 <div>
-                    <p style="color:#fff;font-size:17px;font-weight:800">Tài khoản của HUY</p>
+                    <p style="color:#fff;font-size:17px;font-weight:800">Tài khoản của Thầy</p>
                     <span class="f4k-free-badge">Cá nhân</span>
-                    <p style="color:#9a9aa0;font-size:12.5px;margin-top:4px">Web chỉ dùng một mình để học hỏi nghiên cứu.</p>
+                    <p style="color:#9a9aa0;font-size:12.5px;margin-top:4px">Web chỉ Thầy dùng một mình để học hỏi nghiên cứu.</p>
                 </div>
             </div>
             <div class="f4k-account-stats" style="margin-top:18px">
@@ -3602,7 +3602,8 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 'https://tinyurl.com/tvhm102': 'co-ban.m3u',
                 'http://tinyurl.com/tvhm102': 'co-ban.m3u'
             };
-            const mirrorUrl = SHORTLINK_MIRRORS[urlInput.replace(/\/$/, '')];
+            const mirrorUrl = SHORTLINK_MIRRORS[urlInput.trim().replace(/\/+$/, '').toLowerCase()];
+            const plCacheKey = 'hm_pl_cache_' + btoa(unescape(encodeURIComponent(urlInput.trim()))).replace(/[^a-zA-Z0-9]/g, '').slice(0, 40);
 
             // Danh sách các proxy để thử nghiệm vượt rào CORS (mỗi lần thử tối đa 12s)
             const isLocal = !urlInput.startsWith('http');
@@ -3610,6 +3611,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 '', // 1: Thử trực tiếp đầu tiên (Phù hợp Github)
                 'https://api.allorigins.win/raw?url=', // 2: Proxy Allorigins
                 'https://api.codetabs.com/v1/proxy?quest=', // 3: Proxy Codetabs
+                'https://corsproxy.io/?url=', // 4: Proxy Corsproxy
             ];
 
             let success = false;
@@ -3647,6 +3649,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
 
                         if (isM3U || isJSON) {
                             success = true;
+                            try { localStorage.setItem(plCacheKey, text); } catch (e) { /* day bo nho thi bo qua */ }
                             console.log(`Đã tải nguồn phát thành công bằng luồng: ${cand.label}`);
                             break; // Thoát vòng lặp nếu tải thành công
                         } else {
@@ -3663,7 +3666,14 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
 
             if (!success) {
                 console.error("Lỗi get link cuối cùng:", lastError);
-                return showToast('Website gốc đang chặn quyền truy cập (CORS) hoặc bị lỗi kĩ thuật.', 'error');
+                let cached = null;
+                try { cached = localStorage.getItem(plCacheKey); } catch (e) { /* bo qua */ }
+                if (cached && (cached.includes('#EXTM3U') || cached.toUpperCase().includes('EXTINF:') || /^\s*HMENC1/.test(cached) || cached.trim().startsWith('{') || cached.trim().startsWith('['))) {
+                    text = cached;
+                    showToast('Không tải được bản mới, đang dùng danh sách đã lưu trên máy Thầy.', 'warning');
+                } else {
+                    return showToast('Chưa tải được danh sách kênh: nguồn đang chặn hoặc đường mạng lỗi. Thầy thử lại sau ít phút nhé.', 'error');
+                }
             }
 
             try { text = await maybeDecryptPlaylist(text); }
@@ -4588,8 +4598,22 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                     }
                 }
 
+                let dashProxyMode = false;
+                try {
+                    shakaInstance.getNetworkingEngine().registerRequestFilter((type, request) => {
+                        if (dashProxyMode) {
+                            request.uris = request.uris.map(u => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u));
+                        }
+                    });
+                } catch (e) { /* bo qua */ }
                 shakaInstance.addEventListener('error', (event) => {
                     console.error('Shaka Error:', event.detail);
+                    const d = event.detail || {};
+                    if (!dashProxyMode && (d.code === 1002 || d.category === 1) && currentPlayingUrl === url) {
+                        dashProxyMode = true;
+                        showToast('Kênh này đang bị chặn trực tiếp, đang thử đường vòng…', 'warning');
+                        shakaInstance.load(resolvedUrl).then(() => videoPlayer.play()).catch(() => {});
+                    }
                 });
 
                 try {
@@ -4648,7 +4672,18 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                         });
                     }
                 } catch (e) {
-                    showToast('Lỗi phát DASH/DRM: ' + e.message, 'error');
+                    let dashOk = false;
+                    if (!dashProxyMode && (e.code === 1002 || e.category === 1)) {
+                        dashProxyMode = true;
+                        showToast('Kênh này đang bị chặn trực tiếp, đang thử đường vòng…', 'warning');
+                        try { await shakaInstance.load(resolvedUrl); videoPlayer.play(); dashOk = true; } catch (e2) { /* van loi */ }
+                    }
+                    if (!dashOk) {
+                        loadingOverlay.classList.add('hidden');
+                        const spD = document.getElementById('f4k-spinner');
+                        if (spD) spD.classList.add('hidden');
+                        showToast('Kênh này hiện không phát được (nguồn chặn hoặc đã hết hạn). Thầy thử kênh khác nhé.', 'error');
+                    }
                 }
 
                 // === Shaka Live Edge Recovery ===
@@ -4802,6 +4837,10 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 });
                 let hlsErrorRecoveries = 0;
                 let hlsNetworkRecoveries = 0;
+                let hlsProxyMode = false;
+                hlsInstance.config.xhrSetup = (xhr, u) => {
+                    if (hlsProxyMode) xhr.open('GET', 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u), true);
+                };
 
                 hlsInstance.on(Hls.Events.ERROR, (event, data) => {
                     if (data.fatal) {
@@ -4825,6 +4864,11 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                                     const spM = document.getElementById('f4k-spinner');
                                     if (spM) spM.classList.add('hidden');
                                     showToast('Không mở được phim này lúc này. Thầy thử tập khác hoặc chọn phim khác nhé.', 'error');
+                                } else if (!hlsProxyMode) {
+                                    hlsProxyMode = true;
+                                    hlsNetworkRecoveries = 0;
+                                    showToast('Kênh này đang bị chặn trực tiếp, đang thử đường vòng…', 'warning');
+                                    hlsInstance.startLoad();
                                 } else {
                                     showToast('Lỗi mạng kéo dài, đang tải lại luồng...', 'warning');
                                     setTimeout(() => { if (currentPlayingUrl === url) playChannel(channel); }, 5000);
