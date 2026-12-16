@@ -1740,6 +1740,14 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
 }
 #main-player:fullscreen .f4k-options { position: absolute; top: 0; right: 0; bottom: 0; left: auto; width: 372px; height: auto; max-height: none; border-radius: 0; z-index: 12; }
 </style>
+
+<style>
+/* Dong thong tin trong bang tuy chon: khong phai nut bam */
+.f4k-opt-info { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 18px; color: #e8e8ea; font-size: 15px; text-align: left; }
+.f4k-opt-info .opt-name { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.f4k-opt-info .opt-sub { font-size: 12px; color: #9a9aa0; }
+.f4k-opt-info .opt-val { color: #9a9aa0; font-size: 13.5px; }
+</style>
 </head>
 
 <body class="selection:bg-indigo-500/30">
@@ -5736,7 +5744,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 if (back) back.classList.remove('hidden');
                 const auto = !hlsInstance || hlsInstance.currentLevel < 0 || hlsInstance.autoLevelEnabled;
                 html += '<button class="f4k-opt-row" onclick="f4kSetQuality(-1)"><span class="opt-name">Tự động<span class="opt-sub">Tự điều chỉnh theo tốc độ mạng</span></span>' + (auto ? '<i data-lucide="check" class="opt-check"></i>' : '') + '</button>';
-                if (!hlsInstance || !hlsInstance.levels || !hlsInstance.levels.length) html += '<button class="f4k-opt-row"><span class="opt-name">Chưa có danh sách chất lượng<span class="opt-sub">Phim phát lên rồi mở lại mục này nhé</span></span></button>';
+                if (!hlsInstance || !hlsInstance.levels || !hlsInstance.levels.length) html += '<div class="f4k-opt-info"><span class="opt-name">Chưa có danh sách chất lượng<span class="opt-sub">Phim phát lên rồi mở lại mục này nhé</span></span></div>';
                 if (hlsInstance && hlsInstance.levels) {
                     hlsInstance.levels.forEach(function (lv, i) {
                         const sel = !auto && hlsInstance.currentLevel === i;
@@ -5755,7 +5763,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 if (back) back.classList.remove('hidden');
                 const tracks = (hlsInstance && hlsInstance.audioTracks) || [];
                 if (tracks.length <= 1) {
-                    html += '<button class="f4k-opt-row"><span class="opt-name">Audio 1</span><i data-lucide="check" class="opt-check"></i></button>';
+                    html += '<button class="f4k-opt-row" onclick="showToast(\'Phim này chỉ có một đường tiếng.\', \'success\')"><span class="opt-name">Audio 1</span><i data-lucide="check" class="opt-check"></i></button>';
                 } else {
                     tracks.forEach(function (tr, i) {
                         const sel = hlsInstance.audioTrack === i;
@@ -5767,7 +5775,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 if (back) back.classList.remove('hidden');
                 const tracks = videoPlayer.textTracks;
                 html += '<button class="f4k-opt-row" onclick="f4kSetSubTrack(-1)"><span class="opt-name">Tắt</span>' + (f4kSubTrack < 0 ? '<i data-lucide="check" class="opt-check"></i>' : '') + '</button>';
-                if (!tracks || !tracks.length) html += '<button class="f4k-opt-row"><span class="opt-name">Phụ đề trong hình<span class="opt-sub">Phim này không có phụ đề rời</span></span></button>';
+                if (!tracks || !tracks.length) html += '<button class="f4k-opt-row" onclick="showToast(\'Phim này không có phụ đề rời, phụ đề đã nằm trong hình.\', \'success\')"><span class="opt-name">Phụ đề trong hình<span class="opt-sub">Phim này không có phụ đề rời</span></span></button>';
                 if (tracks) for (let k = 0; k < tracks.length; k++) {
                     html += '<button class="f4k-opt-row" onclick="f4kSetSubTrack(' + k + ')"><span class="opt-name">' + esc(tracks[k].label || tracks[k].language || ('Phụ đề ' + (k + 1))) + '</span>' + (f4kSubTrack === k ? '<i data-lucide="check" class="opt-check"></i>' : '') + '</button>';
                 }
@@ -5776,9 +5784,9 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 if (back) back.classList.remove('hidden');
                 let dropped = '';
                 try { const q = videoPlayer.getVideoPlaybackQuality && videoPlayer.getVideoPlaybackQuality(); if (q) dropped = q.droppedVideoFrames + ' / ' + q.totalVideoFrames; } catch (e) { /* bỏ qua */ }
-                html += '<button class="f4k-opt-row"><span class="opt-name">Độ phân giải</span><span class="opt-val">' + (videoPlayer.videoWidth ? videoPlayer.videoWidth + 'x' + videoPlayer.videoHeight : 'Chưa có') + '</span></button>';
-                html += '<button class="f4k-opt-row"><span class="opt-name">Chất lượng</span><span class="opt-val">' + esc(f4kQualityLabel()) + '</span></button>';
-                html += '<button class="f4k-opt-row"><span class="opt-name">Khung hình rơi</span><span class="opt-val">' + esc(dropped || 'Chưa có') + '</span></button>';
+                html += '<div class="f4k-opt-info"><span class="opt-name">Độ phân giải</span><span class="opt-val">' + (videoPlayer.videoWidth ? videoPlayer.videoWidth + 'x' + videoPlayer.videoHeight : 'Chưa có') + '</span></div>';
+                html += '<div class="f4k-opt-info"><span class="opt-name">Chất lượng</span><span class="opt-val">' + esc(f4kQualityLabel()) + '</span></div>';
+                html += '<div class="f4k-opt-info"><span class="opt-name">Khung hình rơi</span><span class="opt-val">' + esc(dropped || 'Chưa có') + '</span></div>';
             } else if (f4kOptionsView === 'aspect') {
                 if (title) title.textContent = 'Khung hình';
                 if (back) back.classList.remove('hidden');
