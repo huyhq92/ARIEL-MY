@@ -5891,7 +5891,9 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 if (!f4kActive) return;
                 const opts = document.getElementById('f4k-options');
                 if (opts && !opts.classList.contains('hidden')) {
-                    if (!opts.contains(e.target)) f4kCloseOptions();
+                    // Bam vao nut mo bang thi bang vua mo, khong duoc dong ngay boi chinh cu bam do
+                    const onBtn = e.target.closest && e.target.closest('button, input, select, a, .f4k-bottom, .f4k-icon-row, .f4k-pip-btn, .f4k-fs-head, .f4k-progress');
+                    if (!opts.contains(e.target) && !onBtn) f4kCloseOptions();
                     f4kShowControls();
                     return;
                 }
