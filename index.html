@@ -6220,6 +6220,23 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             if (!/\d/.test(t)) return '';
             return t.replace(/\s*\/\s*tập/i, '').trim();
         }
+        // Tu kiem tra ban moi: neu trang tren may chu da doi thi tu tai lai mot lan,
+        // Thầy chi can mo dia chi thuong, khong can them duoi ?v=
+        (function () {
+            try {
+                fetch('index.html?kiemtra=' + Date.now(), { method: 'HEAD' }).then(function (r) {
+                    var stamp = r.headers.get('last-modified') || r.headers.get('etag') || '';
+                    if (!stamp) return;
+                    var old = localStorage.getItem('hm_web_stamp');
+                    localStorage.setItem('hm_web_stamp', stamp);
+                    if (old && old !== stamp && !sessionStorage.getItem('hm_web_reloaded')) {
+                        sessionStorage.setItem('hm_web_reloaded', '1');
+                        location.reload();
+                    }
+                }).catch(function () { /* bo qua */ });
+            } catch (e) { /* bo qua */ }
+        })();
+
         // Keo xuong lam moi nhu film4k: keo o dau trang, tha ra la tai lai trang
         (function () {
             var ind = null, startY = 0, pull = 0, engaged = false, scroller = null;
