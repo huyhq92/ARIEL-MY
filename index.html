@@ -2113,6 +2113,13 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
     .mv-picker-card { max-width: none; max-height: 92dvh; border-radius: 18px 18px 0 0; }
 }
 </style>
+<style>
+/* Toan man hinh chi mot bo nut: hang icon da co ⋯/⛶/PiP, an hai nut trung o thanh duoi */
+#main-player:fullscreen .f4k-bottom .f4k-bar-btn { display: none; }
+@media (max-width: 640px) and (orientation: landscape) {
+    .f4k-bottom .f4k-mob-btn { display: none; }
+}
+</style>
 </head>
 
 <body class="selection:bg-indigo-500/30">
@@ -3512,6 +3519,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
         // Render Category Tabs
         function renderCategoryTabs() {
             const tabsContainer = document.getElementById('category-tabs');
+            const restoreCatScroll = hmCaptureChipScroll(function () { return [tabsContainer]; });
             tabsContainer.innerHTML = '';
 
             const groups = ['Tất cả', ...new Set(allChannels.map(c => c.group || 'Khác'))];
@@ -3529,6 +3537,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 };
                 tabsContainer.appendChild(btn);
             });
+            restoreCatScroll();
         }
 
         function processData(channels) {
@@ -5857,6 +5866,25 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             if (mv) mv.scrollTop = 0;
             if (window.lucide) lucide.createIcons();
         }
+        // Giu vi tri cuon ngang cua hang chip qua cac lan ve lai: thay innerHTML
+        // lam scrollLeft ve 0 nen hang nhay ve dau du chip van duoc chon.
+        // Chup scrollLeft truoc khi ve, khoi phuc sau, roi dua chip .active vao
+        // tam nhin neu nam ngoai khung hang. Chi cuon trong hang, khong dong trang.
+        function hmCaptureChipScroll(getRows) {
+            const before = Array.prototype.map.call(getRows() || [], function (r) { return r ? r.scrollLeft : 0; });
+            return function () {
+                Array.prototype.forEach.call(getRows() || [], function (row, i) {
+                    if (!row) return;
+                    if (before[i]) row.scrollLeft = before[i];
+                    const act = row.querySelector('.active');
+                    if (!act) return;
+                    const rr = row.getBoundingClientRect(), ar = act.getBoundingClientRect();
+                    if (!ar.width) return;
+                    if (ar.left < rr.left) row.scrollLeft -= (rr.left - ar.left) + 8;
+                    else if (ar.right > rr.right) row.scrollLeft += (ar.right - rr.right) + 8;
+                });
+            };
+        }
         function shortRenderFilters() {
             const box = document.getElementById('movie-list-filters');
             if (box) {
@@ -5880,8 +5908,10 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             } else {
                 catChips = '<button class="f4k-list-pill" disabled>—</button>';
             }
+            const restoreShortScroll = hmCaptureChipScroll(function () { return rows.querySelectorAll('.f4k-short-chips'); });
             rows.innerHTML = '<div class="f4k-short-row"><span class="f4k-short-label">NGUỒN</span><div class="f4k-short-chips">' + srcChips + '</div></div>'
                 + '<div class="f4k-short-row"><span class="f4k-short-label">DANH MỤC</span><div class="f4k-short-chips">' + catChips + '</div></div>';
+            restoreShortScroll();
         }
         function shortSelectSource(id) {
             if (shortState.source === id && shortState.items.length) return;
@@ -6532,6 +6562,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             const countryLabel = st.country ? ((LIST_COUNTRIES.find(function (o) { return o[0] === st.country; }) || [])[1] || st.country) : 'Quốc gia';
             const langLabel = st.lang ? ((LIST_LANGS.find(function (o) { return o[0] === st.lang; }) || [])[1] || 'Lồng tiếng / Phụ đề') : 'Lồng tiếng / Phụ đề';
             const qualLabel = st.quality ? ((LIST_QUALS.find(function (o) { return o[0] === st.quality; }) || [])[1] || 'Độ phân giải') : 'Độ phân giải';
+            const restoreListScroll = hmCaptureChipScroll(function () { return [box]; });
             box.innerHTML = pill('all', 'Tất cả') + pill('phim-le', 'Phim lẻ') + pill('phim-bo', 'Phim bộ')
                 + '<span class="f4k-list-fwrap">' + menuBtn('sort', st.sort === 'new' ? 'Sắp xếp' : sortLabel, st.sort !== 'new') + menuList('sort', LIST_SORTS, st.sort, 'listSetSort') + '</span>'
                 + '<span class="f4k-list-fwrap">' + menuBtn('genre', genreLabel, !!st.genre) + menuList('genre', [['', 'Tất cả']].concat(LIST_GENRES), st.genre, 'listSetGenre') + '</span>'
@@ -6540,6 +6571,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 + '<span class="f4k-list-fwrap">' + menuBtn('lang', langLabel, !!st.lang) + menuList('lang', LIST_LANGS, st.lang, 'listSetLang') + '</span>'
                 + '<span class="f4k-list-fwrap">' + menuBtn('quality', qualLabel, !!st.quality) + menuList('quality', LIST_QUALS, st.quality, 'listSetQuality') + '</span>'
                 + (listHasFilters() ? '<button class="f4k-list-clear" onclick="listClearFilters()">× Xoá bộ lọc</button>' : '');
+            restoreListScroll();
         }
         function listRender() {
             const st = listState;
@@ -7559,7 +7591,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                     body.innerHTML = '<p class="mv-empty-txt">Đang tải danh sách…</p>';
                     return;
                 }
-                if (cats) cats.innerHTML = '<button class="mv-cat" onclick="mvIptvListId=null;mvIptvChannels=null;mvRenderPicker()">← Chọn danh sách khác</button>' + mvCatChips(mvIptvChannels);
+                if (cats) { const restoreMvScroll = hmCaptureChipScroll(function () { return [cats]; }); cats.innerHTML = '<button class="mv-cat" onclick="mvIptvListId=null;mvIptvChannels=null;mvRenderPicker()">← Chọn danh sách khác</button>' + mvCatChips(mvIptvChannels); restoreMvScroll(); }
                 body.innerHTML = mvChannelGrid(mvIptvChannels);
                 return;
             }
@@ -7568,7 +7600,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 body.innerHTML = '<p class="mv-empty-txt">Chưa có kênh nào. Bấm nút dưới để tải kênh Xem Cơ Bản.</p><div style="text-align:center;padding-bottom:18px"><button class="iptv-add-btn" onclick="mvLoadBaseChannels()">Tải kênh Xem Cơ Bản</button></div>';
                 return;
             }
-            if (cats) cats.innerHTML = mvCatChips(allChannels);
+            if (cats) { const restoreMvScroll = hmCaptureChipScroll(function () { return [cats]; }); cats.innerHTML = mvCatChips(allChannels); restoreMvScroll(); }
             body.innerHTML = mvChannelGrid(allChannels);
         }
         function mvPick(i) {
@@ -7630,6 +7662,9 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
         // ---------- Dieu khien trinh phat kieu film4k (trang xem phim) ----------
         let f4kActive = false;
         let f4kHideTimer = null;
+        let f4kTapTimer = null; // cho cham thu hai (tua) truoc khi an/hien nut
+        let f4kLastTapAt = 0;
+        let f4kLastTouchAt = 0; // chan dblclick sau cham dup (da tua o click)
         let f4kCueTimer = null;
         let f4kSubTrack = -2; // -2: tu chon ban phu de dau tien neu co; -1: tat; >=0: ban dang chon
 
@@ -7721,6 +7756,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             f4kCloseOptions();
             try { videoPlayer.controls = true; videoPlayer.style.objectFit = ''; } catch (e) { /* bo qua */ }
             if (f4kHideTimer) { clearTimeout(f4kHideTimer); f4kHideTimer = null; }
+            if (f4kTapTimer) { clearTimeout(f4kTapTimer); f4kTapTimer = null; f4kLastTapAt = 0; }
             if (f4kCueTimer) { clearInterval(f4kCueTimer); f4kCueTimer = null; }
             try {
                 const tracks = videoPlayer.textTracks;
@@ -7777,6 +7813,19 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 const optsT = document.getElementById('f4k-options');
                 if (f4kActive && !videoPlayer.paused && (!optsT || optsT.classList.contains('hidden'))) c.classList.add('idle');
             }, 3000);
+        }
+
+        function f4kHideControls() {
+            const c = document.getElementById('f4k-controls');
+            if (!c) return;
+            if (f4kHideTimer) { clearTimeout(f4kHideTimer); f4kHideTimer = null; }
+            c.classList.add('idle');
+        }
+        function f4kToggleControls() {
+            const c = document.getElementById('f4k-controls');
+            if (!c) return;
+            if (c.classList.contains('idle')) f4kShowControls();
+            else f4kHideControls();
         }
 
         function f4kTogglePlay() {
@@ -8070,12 +8119,38 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                     f4kShowControls();
                     return;
                 }
+                const onVideo = (e.target === c || e.target.classList.contains('f4k-center'));
+                if ((e.pointerType === 'touch' || e.pointerType === 'pen') && onVideo) {
+                    // Cham vao trinh phat chi an/hien nut chuc nang, khong dung/phat.
+                    // Dung/phat chi qua dung nut play/pause o giua.
+                    const now = Date.now();
+                    f4kLastTouchAt = now;
+                    const r = c.getBoundingClientRect();
+                    const x = (e.clientX - r.left) / r.width;
+                    if (f4kTapTimer && now - f4kLastTapAt < 350) {
+                        // Cham thu hai: trai/phai tua 10 giay, giua thi an/hien ngay.
+                        clearTimeout(f4kTapTimer); f4kTapTimer = null; f4kLastTapAt = 0;
+                        if (x < 0.35) f4kSeek(-10);
+                        else if (x > 0.65) f4kSeek(10);
+                        else f4kToggleControls();
+                        return;
+                    }
+                    f4kLastTapAt = now;
+                    // Cho xem co cham thu hai de tua khong roi moi an/hien nut.
+                    f4kTapTimer = setTimeout(function () {
+                        f4kTapTimer = null; f4kLastTapAt = 0;
+                        if (f4kActive) f4kToggleControls();
+                    }, 350);
+                    return;
+                }
                 if (c.classList.contains('idle')) { f4kShowControls(); return; }
-                if (e.target === c || e.target.classList.contains('f4k-center')) f4kTogglePlay();
+                if (onVideo) f4kTogglePlay();
                 else f4kShowControls();
             });
             c.addEventListener('dblclick', function (e) {
                 if (!f4kActive) return;
+                if (e.pointerType === 'touch' || e.pointerType === 'pen') return; // cham dup da xu ly o click
+                if (f4kLastTouchAt && Date.now() - f4kLastTouchAt < 700) return;
                 const optsD = document.getElementById('f4k-options');
                 if (optsD && !optsD.classList.contains('hidden')) return;
                 if (e.target.closest && e.target.closest('button, .f4k-bottom, .f4k-icon-row')) return;
@@ -8219,9 +8294,11 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
         function renderMovieGenreChips() {
             const box = document.getElementById('movie-genre-chips');
             if (!box) return;
+            const restoreGenreScroll = hmCaptureChipScroll(function () { return [box]; });
             box.innerHTML = MOVIE_GENRES.map(function (g) {
                 return '<button class="f4k-genre-chip' + (g.slug === movieGenreActive ? ' active' : '') + '" onclick="movieGenre(\'' + g.slug + '\', \'' + esc(g.label) + '\')">' + esc(g.label) + '</button>';
             }).join('');
+            restoreGenreScroll();
         }
         function movieGenre(slug, label) {
             hideMoviePreview();
