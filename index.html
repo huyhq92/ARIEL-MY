@@ -4753,13 +4753,23 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 window.__hlsProxyNext = undefined;
                 hlsInstance = new Hls({
                     xhrSetup: (xhr, u) => {
-                        // Chi di duong vong cho yeu cau cung may chu voi kenh (noi chan truc tiep);
-                        // may chu phan phoi hinh (CDN) de di thang de dung dia chi goc cua no
-                        if (hlsProxyStart >= 0) {
-                            let sameHost = false;
-                            try { sameHost = new URL(u).hostname === new URL(resolvedUrl).hostname; } catch (e) { /* bo qua */ }
-                            if (sameHost) xhr.open('GET', HLS_PROXIES[hlsProxyStart] + encodeURIComponent(u), true);
+                        if (hlsProxyStart < 0) return;
+                        const px = HLS_PROXIES[hlsProxyStart];
+                        const allHosts = hlsProxyStart >= 1; // vong 2 tro di: di vong tat ca de cung mot dia chi mang
+                        let host = '';
+                        try { host = new URL(u).hostname; } catch (e) { /* bo qua */ }
+                        if (/\.m3u8(\?|#|$)/i.test(u) && host && !px.includes(host)) {
+                            window.__hlsPlDir = u.slice(0, u.lastIndexOf('/') + 1);
                         }
+                        // Dia chi tuong doi bi giai sai goc (dinh vao may chu duong vong): dung lai tu thu muc danh sach phat
+                        if (host && px.includes(host) && !u.includes('?') && window.__hlsPlDir) {
+                            const rebuilt = window.__hlsPlDir + u.slice(u.lastIndexOf('/') + 1);
+                            xhr.open('GET', px + encodeURIComponent(rebuilt), true);
+                            return;
+                        }
+                        let sameHost = false;
+                        try { sameHost = host === new URL(resolvedUrl).hostname; } catch (e) { /* bo qua */ }
+                        if (allHosts || sameHost) xhr.open('GET', px + encodeURIComponent(u), true);
                     },
                     enableWorker: false,             // Tắt worker trên Windows để tránh lệch clock âm thanh
                     lowLatencyMode: false,
