@@ -3609,7 +3609,8 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             const isLocal = !urlInput.startsWith('http');
             const proxies = isLocal ? [''] : [
                 '', // 1: Thử trực tiếp đầu tiên (Phù hợp Github)
-                'https://corsproxy.site/?', // 2: di qua duoc ca link rut gon va nguon chan
+                'https://duongvong.huyhq-mobi.workers.dev/?', // 2: duong vong rieng cua Thay
+                'https://corsproxy.site/?', // 3: di qua duoc ca link rut gon va nguon chan
                 'https://api.allorigins.win/raw?url=', // 3: Proxy Allorigins
                 'https://api.codetabs.com/v1/proxy?quest=', // 4: Proxy Codetabs
             ];
@@ -3974,6 +3975,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             // Hỗ trợ cả file .xml.gz (giải nén bằng DecompressionStream).
             const epgCandidates = [
                 remoteUrl,
+                'https://duongvong.huyhq-mobi.workers.dev/?' + encodeURIComponent(remoteUrl),
                 'https://api.allorigins.win/raw?url=' + encodeURIComponent(remoteUrl),
                 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(remoteUrl)
             ];
@@ -4635,7 +4637,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                     }
                 }
 
-                const DASH_PROXIES = ['https://corsproxy.site/?', 'https://api.codetabs.com/v1/proxy?quest=', 'https://api.allorigins.win/raw?url='];
+                const DASH_PROXIES = ['https://duongvong.huyhq-mobi.workers.dev/?', 'https://corsproxy.site/?', 'https://api.codetabs.com/v1/proxy?quest=', 'https://api.allorigins.win/raw?url='];
                 let dashProxyIdx = -1;
                 try {
                     shakaInstance.getNetworkingEngine().registerRequestFilter((type, request) => {
@@ -4748,7 +4750,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             }
             // --- Case 2: HLS / M3U8 (Using Hls.js) ---
             else if (typeof Hls !== 'undefined' && Hls.isSupported() && !isMPD) {
-                const HLS_PROXIES = ['https://corsproxy.site/?', 'https://corsproxy.site/?', 'https://api.codetabs.com/v1/proxy?quest=', 'https://api.allorigins.win/raw?url='];
+                const HLS_PROXIES = ['https://duongvong.huyhq-mobi.workers.dev/?', 'https://duongvong.huyhq-mobi.workers.dev/?', 'https://corsproxy.site/?', 'https://api.codetabs.com/v1/proxy?quest=', 'https://api.allorigins.win/raw?url='];
                 const hlsProxyStart = (typeof window.__hlsProxyNext === 'number') ? window.__hlsProxyNext : -1;
                 window.__hlsProxyNext = undefined;
                 hlsInstance = new Hls({
