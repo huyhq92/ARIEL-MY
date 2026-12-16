@@ -1606,7 +1606,10 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
 @media (max-width: 640px) {
     #f4k.tv-mode .f4k-tv-head { padding: 14px 14px 2px; }
     #f4k.tv-mode .f4k-tv-title { font-size: 26px; }
-    #f4k.tv-mode .f4k-tv-cards { margin-top: 12px; }
+    #f4k.tv-mode .f4k-tv-cards { margin-top: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #f4k.tv-mode .f4k-tv-card { min-width: 0; }
+    #f4k.tv-mode .f4k-tv-card-txt { min-width: 0; }
+    #f4k.tv-mode .f4k-tv-card-name, #f4k.tv-mode .f4k-tv-card-sub { overflow: hidden; text-overflow: ellipsis; }
     #f4k.tv-mode .f4k-tv-card { padding: 10px 12px; gap: 10px; border-radius: 14px; }
     #f4k.tv-mode .f4k-tv-card-txt { display: flex; flex-direction: column; min-width: 0; }
     #f4k.tv-mode .f4k-tv-card-name { font-size: 14.5px; white-space: nowrap; }
