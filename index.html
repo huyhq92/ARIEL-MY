@@ -5658,7 +5658,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
         let shortCallSeq = 0;
         const shortPending = {};
         let shortLoadToken = 0;
-        let shortState = { source: 'shortflix', cat: '', catName: '', cats: [], catsSource: '', items: [], pg: 1, totalPages: 1, loading: false, error: '', allItems: [], allStats: [], allDone: false };
+        let shortState = { source: 'shortflix', cat: '', catName: '', cats: [], catsSource: '', items: [], pg: 1, totalPages: 1, loading: false, error: '', allItems: [], allStats: [], allDone: false, allPager: null, allDeepening: false, srcCache: {}, srcItems: [], srcExhausted: true, srcDeepening: false };
         try {
             const savedShort = JSON.parse(localStorage.getItem('hm_short_state') || '{}');
             if (savedShort && (savedShort.source === 'all' || SHORT_SOURCES.some(function (s) { return s.id === savedShort.source; }))) {
@@ -5971,6 +5971,96 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             }
             return out;
         }
+
+        // ---------- Tai sau danh muc: moi vong them 1 trang moi nguon ----------
+        // Probe 17/12: hau het nguon phan trang that (shortflix 100/trang,
+        // trang 12 van toan phim moi; shorthot 917 trang; coigiday 9 trang/178
+        // phim; shortaura chi 18 phim o danh muc mac dinh). Nguon het phim khi
+        // trang rong / toan phim trung / cham totalPages that.
+        const shortSearchCache = {};
+        function shortPagerFromFetch(result, kind) {
+            const pager = { buckets: result.buckets || {}, seenIds: {}, seenKeys: {}, nextPage: {}, exhausted: {}, fails: {}, stats: result.stats, merged: result.items, rounds: 1, running: false };
+            SHORT_SOURCES.forEach(function (src, si) {
+                const st = result.stats[si] || {};
+                pager.nextPage[src.id] = 2;
+                pager.seenIds[src.id] = {};
+                (pager.buckets[src.id] || []).forEach(function (card) {
+                    const p = shortParseSlug(card.slug);
+                    if (p) pager.seenIds[src.id][String(p.id)] = 1;
+                });
+                if (st.status === 'empty' || st.status === 'error' || st.status === 'timeout') pager.exhausted[src.id] = true;
+                if (kind === 'list' && st.status === 'no-match') pager.exhausted[src.id] = true;
+                st.pages = 1;
+            });
+            result.items.forEach(function (card) { pager.seenKeys[shortDedupeKey(card)] = 1; });
+            return pager;
+        }
+        function shortPagerAlive(pager) {
+            return !!pager && SHORT_SOURCES.some(function (src) { return !pager.exhausted[src.id]; });
+        }
+        async function shortPagerRound(pager, kind, kw, onProgress) {
+            if (!pager || pager.running || !shortPagerAlive(pager)) return pager ? pager.merged : [];
+            pager.running = true;
+            pager.rounds++;
+            const freshBuckets = {};
+            await Promise.all(SHORT_SOURCES.map(async function (src, si) {
+                if (pager.exhausted[src.id]) return;
+                const page = pager.nextPage[src.id] || 1;
+                const t0 = Date.now();
+                try {
+                    const res = await shortPoolCall(src.id,
+                        kind === 'search' ? 'search' : 'getList',
+                        kind === 'search' ? [kw, page] : ['', page], 15000);
+                    const data = res.result || {};
+                    const raw = Array.isArray(data.items)
+                        ? data.items.filter(function (it) { return it && it.id !== undefined && it.id !== null && it.id !== ''; })
+                        : [];
+                    const seen = pager.seenIds[src.id] || (pager.seenIds[src.id] = {});
+                    const freshItems = [];
+                    raw.forEach(function (it) {
+                        const k = String(it.id);
+                        if (!seen[k]) { seen[k] = 1; freshItems.push(it); }
+                    });
+                    let cards = freshItems.map(function (it) { return shortCard(it, src.id, true); });
+                    if (kind === 'search') cards = cards.filter(function (c) { return shortSearchScore(c, kw) >= 0; });
+                    freshBuckets[src.id] = cards;
+                    pager.buckets[src.id] = (pager.buckets[src.id] || []).concat(cards);
+                    const st = pager.stats[si];
+                    st.count = (st.count || 0) + raw.length;
+                    st.matched = (st.matched || 0) + cards.length;
+                    st.pages = page;
+                    st.status = st.matched ? 'ok' : (raw.length ? 'no-match' : 'empty');
+                    st.error = '';
+                    pager.nextPage[src.id] = page + 1;
+                    pager.fails[src.id] = 0;
+                    const tp = parseInt(data.totalPages, 10) || 0;
+                    if (!raw.length || !freshItems.length || (tp && page >= tp)) pager.exhausted[src.id] = true;
+                } catch (e) {
+                    const st = pager.stats[si];
+                    st.status = /cham|timeout/i.test(String(e && e.message || e)) ? 'timeout' : 'error';
+                    st.error = String(e && e.message || e).slice(0, 120);
+                    pager.fails[src.id] = (pager.fails[src.id] || 0) + 1;
+                    if (pager.fails[src.id] >= 2) pager.exhausted[src.id] = true;
+                    freshBuckets[src.id] = [];
+                } finally {
+                    pager.stats[si].ms = (pager.stats[si].ms || 0) + (Date.now() - t0);
+                }
+            }));
+            const add = shortMergeBuckets(freshBuckets, kind === 'search' ? kw : '');
+            add.forEach(function (card) {
+                const k = shortDedupeKey(card);
+                if (!pager.seenKeys[k]) { pager.seenKeys[k] = 1; pager.merged.push(card); }
+            });
+            pager.running = false;
+            if (onProgress) onProgress(pager.merged, pager.stats, pager.rounds);
+            return pager.merged;
+        }
+        async function shortPagerDeepen(pager, kind, kw, target, maxRounds, onProgress, shouldContinue) {
+            while (pager && shortPagerAlive(pager) && pager.merged.length < target && pager.rounds < maxRounds) {
+                if (shouldContinue && !shouldContinue()) break;
+                await shortPagerRound(pager, kind, kw, onProgress);
+            }
+        }
         // kind: 'list' (danh muc mac dinh moi nguon) hoac 'search' (tim theo tu khoa).
         // Tra ket qua tien dan qua onProgress(items, stats, doneCount); nguon loi/treo bo qua.
         async function shortFetchMany(kind, kw, onProgress) {
@@ -6024,29 +6114,56 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 if (onProgress) onProgress(merged, stats, done);
                 await Promise.all(retry.map(function (s) { return runOne(s, SHORT_SOURCES.indexOf(s), 2); }));
             }
-            return { items: merged, stats: stats };
+            return { items: merged, stats: stats, buckets: buckets };
         }
         function shortAllSlice() {
             return shortState.allItems.slice((shortState.pg - 1) * 48, shortState.pg * 48);
         }
-        async function shortLoadAll(token) {
-            if (shortState.allDone && shortState.allItems.length) {
+        function shortAllSyncRender() {
+            const pager = shortState.allPager;
+            shortState.allItems = pager ? pager.merged : shortState.allItems;
+            shortState.allStats = pager ? pager.stats : shortState.allStats;
+            window.__shortAggStats = shortState.allStats;
+            shortState.totalPages = Math.max(1, Math.ceil(shortState.allItems.length / 48));
+            if (shortState.pg > shortState.totalPages && !shortPagerAlive(pager)) shortState.pg = shortState.totalPages;
+            shortState.items = shortAllSlice();
+            if (listState && listState.type === 'phim-ngan') {
+                listState.items = shortState.items;
+                listState.total = shortState.allItems.length;
+                listState.pg = shortState.pg;
+                listState.totalPages = shortState.totalPages;
+                listRender();
+            }
+        }
+        async function shortDeepenAll(extraRounds) {
+            const pager = shortState.allPager;
+            if (!pager || shortState.allDeepening || !shortPagerAlive(pager)) return;
+            shortState.allDeepening = true;
+            shortState.loading = true;
+            const target = extraRounds ? pager.merged.length + extraRounds * 320 : 2000;
+            const maxRounds = extraRounds ? pager.rounds + extraRounds : 8;
+            try {
+                await shortPagerDeepen(pager, 'list', '', target, maxRounds,
+                    function () { if (shortState.source === 'all') shortAllSyncRender(); },
+                    function () { return shortState.source === 'all'; });
+            } finally {
+                shortState.allDeepening = false;
                 shortState.loading = false;
-                shortState.totalPages = Math.max(1, Math.ceil(shortState.allItems.length / 48));
-                if (shortState.pg > shortState.totalPages) shortState.pg = shortState.totalPages;
-                shortState.items = shortAllSlice();
-                if (listState && listState.type === 'phim-ngan') {
-                    listState.items = shortState.items;
-                    listState.total = shortState.allItems.length;
-                    listState.pg = shortState.pg;
-                    listState.totalPages = shortState.totalPages;
-                    listRender();
-                }
+                shortState.allDone = !shortPagerAlive(pager);
+                if (shortState.source === 'all') shortAllSyncRender();
+            }
+        }
+        async function shortLoadAll(token) {
+            if (shortState.allPager && shortState.allItems.length) {
+                shortState.loading = shortState.allDeepening;
+                shortAllSyncRender();
+                shortDeepenAll(0);
                 return;
             }
             shortState.allItems = [];
             shortState.allStats = [];
             shortState.allDone = false;
+            shortState.allPager = null;
             shortState.items = [];
             shortState.totalPages = 1;
             listRenderSkeleton();
@@ -6074,10 +6191,10 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                     }
                 });
                 if (token !== shortLoadToken) return;
+                shortState.allPager = shortPagerFromFetch(result, 'list');
                 shortState.allItems = result.items;
                 shortState.allStats = result.stats;
                 window.__shortAggStats = result.stats;
-                shortState.allDone = true;
                 if (!result.items.length) shortState.error = 'Chưa nguồn nào trả phim lúc này. Thầy bấm Thử lại sau ít phút nhé.';
             } catch (e) {
                 if (token !== shortLoadToken) return;
@@ -6086,16 +6203,8 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             }
             if (token !== shortLoadToken) return;
             shortState.loading = false;
-            shortState.totalPages = Math.max(1, Math.ceil(shortState.allItems.length / 48));
-            if (shortState.pg > shortState.totalPages) shortState.pg = shortState.totalPages;
-            shortState.items = shortAllSlice();
-            if (listState && listState.type === 'phim-ngan') {
-                listState.items = shortState.items;
-                listState.total = shortState.allItems.length;
-                listState.pg = shortState.pg;
-                listState.totalPages = shortState.totalPages;
-                listRender();
-            }
+            shortAllSyncRender();
+            shortDeepenAll(0);
         }
         function movieNavShort() {
             if (currentMode !== 'movie') switchMode('movie');
@@ -6213,20 +6322,83 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             shortRenderFilters();
             shortLoad();
         }
-        function shortRetry() { if (shortState.source === 'all') shortState.allDone = false; else shortState.catsSource = ''; shortLoad(); }
+        function shortRetry() { if (shortState.source === 'all') { shortState.allDone = false; shortState.allPager = null; shortState.allItems = []; } else { shortState.catsSource = ''; Object.keys(shortState.srcCache).forEach(function (k) { if (k.indexOf(shortState.source + '|') === 0) delete shortState.srcCache[k]; }); } shortLoad(); }
+        function shortSrcSlice() {
+            return shortState.srcItems.slice((shortState.pg - 1) * 48, shortState.pg * 48);
+        }
+        function shortSrcSyncRender() {
+            shortState.totalPages = Math.max(1, Math.ceil(shortState.srcItems.length / 48));
+            if (shortState.pg > shortState.totalPages && shortState.srcExhausted) shortState.pg = shortState.totalPages;
+            shortState.items = shortSrcSlice();
+            if (listState && listState.type === 'phim-ngan') {
+                listState.items = shortState.items;
+                listState.total = shortState.srcItems.length;
+                listState.pg = shortState.pg;
+                listState.totalPages = shortState.totalPages;
+                listRender();
+            }
+        }
+        // Tai sau 1 nguon/danh muc: them trang den khi du target hoac het phim.
+        async function shortDeepenSource(entry, source, cat, target, maxPages) {
+            if (!entry || entry.deepening || entry.exhausted) return;
+            entry.deepening = true;
+            if (shortState.source === source) { shortState.srcDeepening = true; shortState.loading = true; }
+            let fetched = 0;
+            try {
+                while (!entry.exhausted && entry.items.length < target && fetched < maxPages) {
+                    if (shortState.source !== source || String(shortState.cat) !== String(cat)) break;
+                    const page = entry.nextPage;
+                    let data = {};
+                    try {
+                        const res = await shortPoolCall(source, 'getList', [cat === '__all__' ? '' : cat, page], 30000);
+                        data = res.result || {};
+                    } catch (e) {
+                        entry.fails = (entry.fails || 0) + 1;
+                        if (entry.fails >= 2) entry.exhausted = true;
+                        break;
+                    }
+                    fetched++;
+                    const raw = Array.isArray(data.items)
+                        ? data.items.filter(function (it) { return it && it.id !== undefined && it.id !== null && it.id !== ''; })
+                        : [];
+                    let fresh = 0;
+                    raw.forEach(function (it) {
+                        const k = String(it.id);
+                        if (!entry.seen[k]) { entry.seen[k] = 1; fresh++; entry.items.push(shortCard(it, source)); }
+                    });
+                    entry.nextPage = page + 1;
+                    entry.fails = 0;
+                    const tp = parseInt(data.totalPages, 10) || 0;
+                    if (!raw.length || !fresh || (tp && page >= tp)) entry.exhausted = true;
+                    if (shortState.source === source && String(shortState.cat) === String(cat)) {
+                        shortState.srcItems = entry.items;
+                        shortState.srcExhausted = entry.exhausted;
+                        shortSrcSyncRender();
+                    }
+                }
+            } finally {
+                entry.deepening = false;
+                if (shortState.source === source) {
+                    shortState.srcDeepening = false;
+                    shortState.loading = false;
+                    shortState.srcExhausted = entry.exhausted;
+                    shortSrcSyncRender();
+                }
+            }
+        }
         async function shortLoad() {
             const token = ++shortLoadToken;
             const source = shortState.source;
             shortState.loading = true;
             shortState.error = '';
             if (source === 'all') { await shortLoadAll(token); return; }
-            listRenderSkeleton();
             const countEl = document.getElementById('movie-list-count');
-            if (countEl) countEl.textContent = 'Đang tải · ' + shortSourceMeta(source).name;
             shortRenderFilters();
             try {
                 await shortProbeProxy();
                 if (shortState.catsSource !== source) {
+                    listRenderSkeleton();
+                    if (countEl) countEl.textContent = 'Đang tải · ' + shortSourceMeta(source).name;
                     const catRes = await shortCall(source, 'getCategories', [], 30000);
                     if (token !== shortLoadToken) return;
                     const cats = Array.isArray(catRes.result) ? catRes.result.filter(function (c) { return c && c.id !== undefined && c.id !== null; }) : [];
@@ -6239,43 +6411,61 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                     }
                     shortRenderFilters();
                 }
-                let data = {};
-                let items = [];
-                // Danh muc mac dinh trong thi tu thu cac danh muc tiep theo
-                // (chi khi thay chua tu chon danh muc) de khong hien trang trong.
-                const catQueue = [shortState.cat];
-                if (!shortState.catUser && shortState.cat !== '__all__' && shortState.pg === 1) {
-                    (shortState.cats || []).forEach(function (c) {
-                        if (String(c.id) !== String(shortState.cat) && catQueue.length < 4) catQueue.push(String(c.id));
+                const cacheKey = source + '|' + shortState.cat;
+                let entry = shortState.srcCache[cacheKey];
+                if (!entry || !entry.items.length) {
+                    listRenderSkeleton();
+                    if (countEl) countEl.textContent = 'Đang tải · ' + shortSourceMeta(source).name;
+                    // Danh muc mac dinh trong thi tu thu cac danh muc tiep theo
+                    // (chi khi thay chua tu chon danh muc) de khong hien trang trong.
+                    const catQueue = [shortState.cat];
+                    if (!shortState.catUser && shortState.cat !== '__all__') {
+                        (shortState.cats || []).forEach(function (c) {
+                            if (String(c.id) !== String(shortState.cat) && catQueue.length < 4) catQueue.push(String(c.id));
+                        });
+                    }
+                    let usedCat = shortState.cat;
+                    let firstData = {};
+                    let firstItems = [];
+                    for (const tryCat of catQueue) {
+                        const listRes = await shortCall(source, 'getList', [tryCat === '__all__' ? '' : tryCat, 1], 45000);
+                        if (token !== shortLoadToken) return;
+                        firstData = listRes.result || {};
+                        firstItems = Array.isArray(firstData.items) ? firstData.items.filter(function (it) { return it && it.id !== undefined && it.id !== null && it.id !== ''; }) : [];
+                        if (firstItems.length) { usedCat = tryCat; break; }
+                    }
+                    if (String(usedCat) !== String(shortState.cat)) {
+                        const found = (shortState.cats || []).find(function (c) { return String(c.id) === String(usedCat); });
+                        shortState.cat = String(usedCat);
+                        shortState.catName = found ? (found.name || '') : '';
+                        shortSaveState();
+                        shortRenderFilters();
+                    }
+                    entry = { items: [], seen: {}, nextPage: 2, exhausted: false, deepening: false, fails: 0 };
+                    firstItems.forEach(function (it) {
+                        const k = String(it.id);
+                        if (!entry.seen[k]) { entry.seen[k] = 1; entry.items.push(shortCard(it, source)); }
                     });
-                }
-                for (const tryCat of catQueue) {
-                    const listRes = await shortCall(source, 'getList', [tryCat === '__all__' ? '' : tryCat, shortState.pg], 45000);
-                    if (token !== shortLoadToken) return;
-                    data = listRes.result || {};
-                    items = Array.isArray(data.items) ? data.items.filter(function (it) { return it && it.id !== undefined && it.id !== null && it.id !== ''; }) : [];
-                    if (items.length) {
-                        if (String(tryCat) !== String(shortState.cat)) {
-                            const found = (shortState.cats || []).find(function (c) { return String(c.id) === String(tryCat); });
-                            shortState.cat = String(tryCat);
-                            shortState.catName = found ? (found.name || '') : '';
-                            shortSaveState();
-                            shortRenderFilters();
-                        }
-                        break;
+                    const tp0 = parseInt(firstData.totalPages, 10) || 0;
+                    if (!firstItems.length || (tp0 && tp0 <= 1)) entry.exhausted = true;
+                    shortState.srcCache[source + '|' + shortState.cat] = entry;
+                    if (!entry.items.length) {
+                        const meta = shortSourceMeta(source);
+                        shortState.error = (SHORT_NEEDS_V2[source] && !shortProxyV2)
+                            ? 'Nguồn ' + meta.name + ' cần worker đường vòng bản mới (' + SHORT_NEEDS_V2[source] + ') mới tải được. Thầy triển khai worker nâng cấp rồi mở lại nguồn này nhé.'
+                            : 'Nguồn ' + meta.name + ' chưa trả phim lúc này (máy chủ nguồn có thể đang lỗi tạm thời). Thầy bấm Thử lại sau ít phút, hoặc đổi danh mục/nguồn khác nhé.';
                     }
                 }
-                shortState.items = items.map(function (it) { return shortCard(it, source); });
-                shortState.totalPages = Math.max(1, parseInt(data.totalPages, 10) || shortState.pg);
-                if (!items.length) {
-                    const meta = shortSourceMeta(source);
-                    shortState.error = (SHORT_NEEDS_V2[source] && !shortProxyV2)
-                        ? 'Nguồn ' + meta.name + ' cần worker đường vòng bản mới (' + SHORT_NEEDS_V2[source] + ') mới tải được. Thầy triển khai worker nâng cấp rồi mở lại nguồn này nhé.'
-                        : 'Nguồn ' + meta.name + ' chưa trả phim lúc này (máy chủ nguồn có thể đang lỗi tạm thời). Thầy bấm Thử lại sau ít phút, hoặc đổi danh mục/nguồn khác nhé.';
-                }
+                shortState.srcItems = entry.items;
+                shortState.srcExhausted = entry.exhausted;
+                shortState.loading = false;
+                shortSrcSyncRender();
+                shortDeepenSource(entry, source, shortState.cat, 288, 10);
+                return;
             } catch (e) {
                 if (token !== shortLoadToken) return;
                 console.warn('[Phim ngắn] Lỗi tải:', e);
+                shortState.srcItems = [];
                 shortState.items = [];
                 shortState.totalPages = 1;
                 shortState.error = 'Không tải được nguồn ' + shortSourceMeta(source).name + ' lúc này (' + (e && e.message ? e.message : 'lỗi mạng') + ').';
@@ -6298,7 +6488,10 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             if (sub) {
                 if (shortState.source === 'all') {
                     const contrib = (shortState.allStats || []).filter(function (x) { return x.status === 'ok'; }).length;
-                    sub.textContent = contrib + '/16 nguồn đã trả phim' + (shortState.loading ? ' · đang tải thêm…' : '');
+                    sub.textContent = contrib + '/16 nguồn đã trả phim' + (shortState.allDeepening ? ' · đang tải thêm…' : (shortPagerAlive(shortState.allPager) ? ' · bấm Tiếp ở trang cuối để tải thêm' : ' · đã tải hết'));
+                    sub.classList.remove('hidden');
+                } else if (shortState.srcDeepening) {
+                    sub.textContent = 'Đang tải thêm phim…';
                     sub.classList.remove('hidden');
                 } else if (meta.post && !shortProxyV2 && shortState.items.length) {
                     sub.textContent = 'Nguồn này mở tập qua POST — cần worker đường vòng bản mới mới phát được.';
@@ -6307,7 +6500,10 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             }
             shortRenderFilters();
             const c = document.getElementById('movie-list-count');
-            if (c) c.textContent = (shortState.source === 'all' ? shortState.allItems.length : shortState.items.length) + ' phim · ' + meta.name + (shortState.catName ? ' · ' + shortState.catName : '');
+            if (c) c.textContent = (shortState.source === 'all'
+                ? shortState.allItems.length.toLocaleString('vi-VN') + (shortPagerAlive(shortState.allPager) ? '+' : '')
+                : shortState.srcItems.length.toLocaleString('vi-VN') + (shortState.srcExhausted ? '' : '+'))
+                + ' phim · ' + meta.name + (shortState.catName ? ' · ' + shortState.catName : '');
             const g = document.getElementById('movie-list-grid');
             const e = document.getElementById('movie-list-empty');
             if (shortState.items.length) {
@@ -6319,8 +6515,9 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             }
             const pg = document.getElementById('movie-list-pager');
             if (pg) {
-                pg.innerHTML = shortState.totalPages > 1
-                    ? '<button class="f4k-pager-btn" ' + (shortState.pg <= 1 ? 'disabled' : '') + ' onclick="listGoPage(' + (shortState.pg - 1) + ')">Trước</button><span class="f4k-pager-info">Trang ' + shortState.pg + ' / ' + shortState.totalPages + '</span><button class="f4k-pager-btn" ' + (shortState.pg >= shortState.totalPages ? 'disabled' : '') + ' onclick="listGoPage(' + (shortState.pg + 1) + ')">Tiếp</button>'
+                const shortMore = shortState.source === 'all' ? shortPagerAlive(shortState.allPager) : !shortState.srcExhausted;
+                pg.innerHTML = (shortState.totalPages > 1 || shortMore)
+                    ? '<button class="f4k-pager-btn" ' + (shortState.pg <= 1 ? 'disabled' : '') + ' onclick="listGoPage(' + (shortState.pg - 1) + ')">Trước</button><span class="f4k-pager-info">Trang ' + shortState.pg + ' / ' + shortState.totalPages + (shortMore ? '+' : '') + '</span><button class="f4k-pager-btn" ' + (shortState.pg >= shortState.totalPages && !shortMore ? 'disabled' : '') + ' onclick="listGoPage(' + (shortState.pg + 1) + ')">Tiếp</button>'
                     : '';
             }
             if (window.lucide) lucide.createIcons();
@@ -6786,6 +6983,22 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             const key = st.kw ? 'kw:' + st.kw : 'browse';
             if (st.shortKey === key && (st.shortLoading || st.shortDone)) return;
             st.shortKey = key;
+            const cachedPager = shortSearchCache[key];
+            if (cachedPager && cachedPager.merged.length) {
+                st.shortPager = cachedPager;
+                st.shortItems = cachedPager.merged;
+                st.shortStats = cachedPager.stats;
+                st.shortLoading = false;
+                st.shortDone = true;
+                if (st.type === 'short-search') {
+                    st.total = st.shortItems.length;
+                    st.totalPages = Math.max(1, Math.ceil(st.shortItems.length / 24));
+                    st.items = st.shortItems.slice((st.pg - 1) * 24, st.pg * 24);
+                    listRender();
+                    shortMaybeDeepenSearch(st);
+                } else if (st.type === 'all' && st.pg === 1) listRender();
+                return;
+            }
             st.shortItems = [];
             st.shortStats = [];
             st.shortLoading = true;
@@ -6812,6 +7025,8 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 st.shortItems = result.items;
                 st.shortStats = result.stats;
                 window.__shortSearchStats = result.stats;
+                st.shortPager = shortPagerFromFetch(result, kw ? 'search' : 'list');
+                shortSearchCache[key] = st.shortPager;
                 st.shortLoading = false;
                 st.shortDone = true;
                 if (st.type === 'short-search') {
@@ -6821,6 +7036,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                     st.items = result.items.slice((st.pg - 1) * 24, st.pg * 24);
                     st.loading = false;
                     listRender();
+                    shortMaybeDeepenSearch(st);
                 } else if (st.type === 'all' && st.pg === 1) {
                     listRender();
                 }
@@ -6831,6 +7047,40 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 st.shortDone = true;
                 if (st.type === 'short-search') { st.loading = false; listRender(); }
             });
+        }
+
+        // Tai sau ket qua tim phim ngan khi dang o chip Phim ngan (Khám phá):
+        // tu dong them vai vong, toi trang cuoi thi them tiep.
+        async function shortMaybeDeepenSearch(st, extraRounds) {
+            const pager = st && st.shortPager;
+            if (!pager || st.shortDeepening || !shortPagerAlive(pager)) return;
+            if (listState !== st || st.type !== 'short-search') return;
+            st.shortDeepening = true;
+            st.shortLoading = true;
+            const key = st.shortKey;
+            const target = extraRounds ? pager.merged.length + extraRounds * 160 : 600;
+            const maxRounds = extraRounds ? pager.rounds + extraRounds : 5;
+            try {
+                await shortPagerDeepen(pager, st.kw ? 'search' : 'list', st.kw, target, maxRounds,
+                    function () {
+                        if (listState !== st || st.shortKey !== key) return;
+                        st.shortItems = pager.merged;
+                        st.shortStats = pager.stats;
+                        window.__shortSearchStats = pager.stats;
+                        if (st.type === 'short-search') {
+                            st.total = pager.merged.length;
+                            st.totalPages = Math.max(1, Math.ceil(pager.merged.length / 24));
+                            if (st.pg > st.totalPages && !shortPagerAlive(pager)) st.pg = st.totalPages;
+                            st.items = pager.merged.slice((st.pg - 1) * 24, st.pg * 24);
+                            listRender();
+                        }
+                    },
+                    function () { return listState === st && st.shortKey === key && st.type === 'short-search'; });
+            } finally {
+                st.shortDeepening = false;
+                st.shortLoading = false;
+                if (listState === st && st.type === 'short-search') listRender();
+            }
         }
         async function listLoad() {
             const st = listState;
@@ -6845,6 +7095,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                     if (st.pg > st.totalPages) st.pg = st.totalPages;
                     st.items = st.shortItems.slice((st.pg - 1) * 24, st.pg * 24);
                     listRender();
+                    shortMaybeDeepenSearch(st);
                 }
                 return;
             }
@@ -6923,23 +7174,33 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
         function listGoPage(n) {
             const st = listState;
             if (st && st.type === 'phim-ngan') {
-                if (n < 1 || n > shortState.totalPages || n === shortState.pg) return;
+                const shortMore = shortState.source === 'all' ? shortPagerAlive(shortState.allPager) : !shortState.srcExhausted;
+                if (n < 1 || n === shortState.pg) return;
+                if (n > shortState.totalPages && !shortMore) return;
                 shortState.pg = n;
                 if (shortState.source === 'all') {
-                    shortState.items = shortAllSlice();
-                    listState.items = shortState.items;
-                    listState.pg = shortState.pg;
-                    listRender();
-                } else shortLoad();
+                    shortAllSyncRender();
+                    if (n >= shortState.totalPages - 1) shortDeepenAll(4);
+                } else {
+                    shortSrcSyncRender();
+                    if (n >= shortState.totalPages - 1) {
+                        const entry = shortState.srcCache[shortState.source + '|' + shortState.cat];
+                        shortDeepenSource(entry, shortState.source, shortState.cat,
+                            shortState.srcItems.length + 288, 10);
+                    }
+                }
                 const mv2 = document.getElementById('movie-view');
                 if (mv2) mv2.scrollTop = 0;
                 return;
             }
-            if (n < 1 || n > st.totalPages || n === st.pg) return;
+            const searchMore = st.type === 'short-search' && shortPagerAlive(st.shortPager);
+            if (n < 1 || n === st.pg) return;
+            if (n > st.totalPages && !searchMore) return;
             st.pg = n;
             if (st.type === 'short-search') {
                 st.items = st.shortItems.slice((st.pg - 1) * 24, st.pg * 24);
                 listRender();
+                if (n >= st.totalPages - 1) shortMaybeDeepenSearch(st, 3);
             } else listLoad();
             const mv = document.getElementById('movie-view');
             if (mv) mv.scrollTop = 0;
@@ -7011,8 +7272,9 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 }
                 const pg2 = document.getElementById('movie-list-pager');
                 if (pg2) {
-                    pg2.innerHTML = st.totalPages > 1
-                        ? '<button class="f4k-pager-btn" ' + (st.pg <= 1 ? 'disabled' : '') + ' onclick="listGoPage(' + (st.pg - 1) + ')">Trước</button><span class="f4k-pager-info">Trang ' + st.pg + ' / ' + st.totalPages + '</span><button class="f4k-pager-btn" ' + (st.pg >= st.totalPages ? 'disabled' : '') + ' onclick="listGoPage(' + (st.pg + 1) + ')">Tiếp</button>'
+                    const searchMore2 = shortPagerAlive(st.shortPager);
+                    pg2.innerHTML = (st.totalPages > 1 || searchMore2)
+                        ? '<button class="f4k-pager-btn" ' + (st.pg <= 1 ? 'disabled' : '') + ' onclick="listGoPage(' + (st.pg - 1) + ')">Trước</button><span class="f4k-pager-info">Trang ' + st.pg + ' / ' + st.totalPages + (searchMore2 ? '+' : '') + '</span><button class="f4k-pager-btn" ' + (st.pg >= st.totalPages && !searchMore2 ? 'disabled' : '') + ' onclick="listGoPage(' + (st.pg + 1) + ')">Tiếp</button>'
                         : '';
                 }
                 if (window.lucide) lucide.createIcons();
