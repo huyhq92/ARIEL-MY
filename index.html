@@ -5658,16 +5658,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
         let shortCallSeq = 0;
         const shortPending = {};
         let shortLoadToken = 0;
-        let shortState = { source: 'shortflix', cat: '', catName: '', cats: [], catsSource: '', items: [], pg: 1, totalPages: 1, loading: false, error: '', allItems: [], allStats: [], allDone: false, allPager: null, allDeepening: false, srcCache: {}, srcItems: [], srcExhausted: true, srcDeepening: false };
-        try {
-            const savedShort = JSON.parse(localStorage.getItem('hm_short_state') || '{}');
-            if (savedShort && (savedShort.source === 'all' || SHORT_SOURCES.some(function (s) { return s.id === savedShort.source; }))) {
-                shortState.source = savedShort.source;
-                shortState.cat = savedShort.source === 'all' ? '__all__' : (savedShort.cat || '');
-                shortState.catName = savedShort.source === 'all' ? 'Tất cả' : (savedShort.catName || '');
-                if (savedShort.source === 'all') shortState.catsSource = 'all';
-            }
-        } catch (e) { /* bo qua */ }
+        let shortState = { source: 'all', cat: '__all__', catName: 'Tất cả', cats: [], catsSource: 'all', catUser: true, items: [], pg: 1, totalPages: 1, loading: false, error: '', allItems: [], allStats: [], allDone: false, allPager: null, allDeepening: false, srcCache: {}, srcItems: [], srcExhausted: true, srcDeepening: false };
         function shortSaveState() {
             try { localStorage.setItem('hm_short_state', JSON.stringify({ source: shortState.source, cat: shortState.cat, catName: shortState.catName })); } catch (e) { /* bo qua */ }
         }
@@ -6213,13 +6204,28 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             hideMovieWatch();
             openShortListing();
         }
-        function openShortListing() {
+        function openShortListing(preserveSelection) {
             if (currentMode !== 'movie') switchMode('movie');
             hideMovieWatch();
             hideMoviePreview();
             hideMovieExtraViews();
             setSubpage(false);
-            listState = { title: 'Phim ngắn', kw: '', type: 'phim-ngan', genre: '', year: '', country: '', lang: '', quality: '', sort: 'new', pg: shortState.pg || 1, totalPages: shortState.totalPages || 1, total: shortState.items.length, items: shortState.items, matched: null, matchedExhausted: false, serverPage: 0, loading: false, openMenu: '', showSearch: false };
+            if (!preserveSelection) {
+                // Mac dinh mo tab Phim ngan: NGUON Tat ca + DANH MUC Tat ca.
+                // Chi nut quay lai tu chi tiet phim moi giu lua chon dang xem.
+                shortState.source = 'all';
+                shortState.cat = '__all__';
+                shortState.catName = 'Tất cả';
+                shortState.cats = [];
+                shortState.catsSource = 'all';
+                shortState.catUser = true;
+                shortState.pg = 1;
+                shortState.error = '';
+                shortState.totalPages = Math.max(1, Math.ceil(shortState.allItems.length / 48));
+                shortState.items = shortAllSlice();
+                shortSaveState();
+            }
+            listState = { title: 'Phim ngắn', kw: '', type: 'phim-ngan', genre: '', year: '', country: '', lang: '', quality: '', sort: 'new', pg: shortState.pg || 1, totalPages: shortState.totalPages || 1, total: shortState.source === 'all' ? shortState.allItems.length : shortState.items.length, items: shortState.items, matched: null, matchedExhausted: false, serverPage: 0, loading: false, openMenu: '', showSearch: false };
             document.getElementById('movie-home').classList.add('hidden');
             document.getElementById('movie-detail').classList.add('hidden');
             document.getElementById('movie-watch').classList.add('hidden');
@@ -6588,7 +6594,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 showToast('Không tải được thông tin phim, thử lại sau', 'error');
                 detailEl.innerHTML = '<p class="text-xs text-muted p-4">' + esc(e && e.message ? e.message : 'Không tải được thông tin phim, thử lại sau.') + '</p>'
                     + '<button onclick="shortOpenDetail(\'' + esc(source) + '\', \'' + esc(String(itemId).replace(/'/g, "\\'")) + '\')" class="px-4 py-2 rounded-xl text-xs font-bold bg-red-600 text-white mr-2">Thử lại</button>'
-                    + '<button onclick="openShortListing()" class="px-4 py-2 rounded-xl text-xs font-bold bg-white/10 border border-white/10 text-white">‹ Quay lại Phim ngắn</button>';
+                    + '<button onclick="openShortListing(true)" class="px-4 py-2 rounded-xl text-xs font-bold bg-white/10 border border-white/10 text-white">‹ Quay lại Phim ngắn</button>';
             }
         }
         function shortSelectServer(i) {
@@ -7530,7 +7536,7 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
                 + '<div class="f4k-detail-hero">'
                 + (thumb ? '<img src="' + esc(thumb) + '" alt="" onerror="this.style.display=\'none\'">' : '')
                 + '<div class="f4k-detail-shade"></div>'
-                + '<button class="f4k-detail-back" onclick="' + (d.short ? 'openShortListing()' : 'backToMovieHome()') + '" title="Quay lại"><i data-lucide="chevron-left"></i></button>'
+                + '<button class="f4k-detail-back" onclick="' + (d.short ? 'openShortListing(true)' : 'backToMovieHome()') + '" title="Quay lại"><i data-lucide="chevron-left"></i></button>'
                 + '</div>'
                 + '<div class="f4k-detail-head">'
                 + '<div class="f4k-detail-poster">' + (poster ? '<img src="' + esc(poster) + '" alt="" onerror="this.style.display=\'none\'">' : '') + '</div>'
