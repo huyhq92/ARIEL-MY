@@ -5216,7 +5216,15 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
         // Ảnh PhimAPI ở danh sách là đường tương đối (uploads/...), ở chi tiết là đường đầy đủ
         function movieImg(u) {
             if (!u) return '';
-            if (/^https?:\/\//i.test(u)) return u;
+            if (/^https?:\/\//i.test(u)) {
+                // Coi Gi Day chong hotlink: Referer la bi tra anh canh bao,
+                // di qua duong vong kem Referer cua nguon moi ra poster that.
+                if (/^https?:\/\/img\.coigiday\.xyz\//i.test(u)) {
+                    return 'https://duongvong.huyhq-mobi.workers.dev/?u=' + encodeURIComponent(u)
+                        + '&ref=' + encodeURIComponent('https://coigiday.xyz/');
+                }
+                return u;
+            }
             return PHIMAPI_IMG + String(u).replace(/^\//, '');
         }
 
@@ -6294,11 +6302,11 @@ button.f4k-avatar { border: none; cursor: pointer; margin-left: 0; }
             restoreShortScroll();
         }
         function shortSelectSource(id) {
-            if (shortState.source === id && (shortState.items.length || shortState.loading)) return;
-            shortState.catUser = id === 'all';
+            if (shortState.source === id && shortState.cat === '__all__' && (shortState.items.length || shortState.loading)) return;
+            shortState.catUser = true;
             shortState.source = id;
-            shortState.cat = id === 'all' ? '__all__' : '';
-            shortState.catName = id === 'all' ? 'Tất cả' : '';
+            shortState.cat = '__all__';
+            shortState.catName = 'Tất cả';
             shortState.cats = [];
             shortState.catsSource = id === 'all' ? 'all' : '';
             shortState.pg = 1;
